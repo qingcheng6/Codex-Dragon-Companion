@@ -182,6 +182,24 @@
     });
     applyModuleStyle(el);
   }
+  function renderStylePreview(stage, phrase) {
+    stage.classList.add('whale-preview-quota');
+    if (phrase) {
+      const view = text(stage, 'div', '');
+      view.className = 'whale-quota-phrase';
+      const paint = text(view, 'span', '');
+      paint.className = 'whale-module-paint';
+      const line = text(paint, 'strong', phrase.getText);
+      line.className = 'whale-quota-phrase-text';
+      attachModuleStyle(line, phrase.key, 22, 'quotaStylePhrase', phrase.base, phrase.getText);
+      return;
+    }
+    const now = Date.now();
+    renderQuotaBubble(stage, [
+      { windowDurationMins:300, usedPercent:54, resetsAt:now + 15 * 60000 },
+      { windowDurationMins:10080, usedPercent:64, resetsAt:now + 2 * 86400000 }
+    ]);
+  }
   function editModuleStyle(key, anchor, defaultSize, label, base = {}, getText = null) {
     if (!styleEditor) return;
     const inherited = { ...base };
@@ -203,6 +221,7 @@
       }
     };
     styleEditor.open(draft, { anchor, title:T(label), resetLabel:T("quotaModuleReset"),
+      preview:stage => renderStylePreview(stage, getText ? { key, base, getText } : null),
       allowText:!!getText, onChange:apply, onReset:() => apply(null) });
   }
   function appendQuotaStyleControls(container) {
@@ -599,7 +618,7 @@
     });
     window.addEventListener('whale-mode-changing', close);
   }
-  window.WhaleAccountView = { get mode() { return mode; }, get classicQueue() { return classicQueue; }, toggleBubble, openSequenceQuota, closeSequenceQuota, mountQuotaModule, appendQuotaStyleControls, defaultPhraseLines, refresh, notice, close, setMode, quotaLabel, renderQuotaWindows, setPhraseSource(source) { phraseSource = source; }, setStyleEditor(editor) { styleEditor = editor; } };
+  window.WhaleAccountView = { get mode() { return mode; }, get classicQueue() { return classicQueue; }, toggleBubble, openSequenceQuota, closeSequenceQuota, mountQuotaModule, renderStylePreview, appendQuotaStyleControls, defaultPhraseLines, refresh, notice, close, setMode, quotaLabel, renderQuotaWindows, setPhraseSource(source) { phraseSource = source; }, setStyleEditor(editor) { styleEditor = editor; } };
   // Deferred scripts run at readyState=interactive before the widget creates its menu.
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();

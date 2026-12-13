@@ -4013,7 +4013,30 @@
       }
       return qeditEl;
     }
+    function previewModule(host, module, line) {
+      if (!module || module.type === 'image') return;
+      if (module.type === 'codex-quota') {
+        WhaleStylePreview.attach(host, () => true, stage => window.WhaleAccountView.renderStylePreview(stage));
+        return;
+      }
+      WhaleStylePreview.attach(host, () => {
+        const draft = { ...module };
+        if (module.type === 'random') {
+          const selected = line || module.lines?.find(item => item === activePreviewLine) || module.lines?.[0];
+          draft.lines = selected ? [{ ...selected, w:1 }] : [];
+        }
+        if (host === moduleBodyEl && moduleSizeEl) draft.size = Number(moduleSizeEl.value);
+        return draft;
+      }, (stage, draft) => {
+        WhaleMoney.clearBindings(stage);
+        stage.replaceChildren();
+        stage.style.setProperty('--dshw-u', Math.min(stage.clientWidth, 320) / 1026 + 'px');
+        bubbleRowsTo(stage, [draft]);
+      });
+    }
+    var activePreviewLine = null;
     function qeditClose() {
+      WhaleStylePreview.detach(qeditEl);
       if (qeditEl) { qeditEl.style.display = 'none'; delete qeditEl.dataset.quotaStyle; }
       qeditCtx = null;
     }
@@ -4033,6 +4056,9 @@
         var box = qeditEl;
         var w = Math.max(180, Math.min(widthPx || 320, vp.w - 16));
         box.style.width = w + 'px';
+        if (qeditCtx && !box.dataset.quotaStyle) {
+          previewModule(box, qeditCtx.m || qeditCtx.mod, qeditCtx.line);
+        }
         box.style.display = 'block';
         var h = box.offsetHeight || 200;
         var left = anchorRect.left + anchorRect.width / 2 - w / 2;
@@ -4483,6 +4509,7 @@
         resetButton.className = "whale-quota-bubble-action"; resetButton.textContent = options.resetLabel;
         resetButton.onclick = function () { options.onReset(); qeditClose(); };
         box.appendChild(resetButton);
+        WhaleStylePreview.attach(box, () => true, options.preview);
         qeditPlace(options.anchor.getBoundingClientRect(), 335, true);
         return;
       }
@@ -4521,9 +4548,9 @@
       var tx = document.createElement('input');
       tx.type = 'text';
       tx.className = 'dshwv-qedit-content';
-      tx.value = line.t || '';
+      tx.value = line.i18nKey ? wt(line.i18nKey) : line.t || '';
       tx.addEventListener('input', function () {
-        line.t = tx.value || ' ';
+        line.t = tx.value || ' '; delete line.i18nKey;
         try {
           if (rowTx) rowTx.value = tx.value || '';
         } catch (err) {}
@@ -5546,6 +5573,14 @@
         menuEl.style.top = Math.round(r.bottom + 2) + 'px';
         var vTop = visibleTopZ();
         menuEl.style.zIndex = String(Math.max(26010, Math.round(vTop) + 10));
+        if (anchorEl.closest('.dshwv-qedit,.dshwv-bubcard')) {
+          const available = vp.h - r.bottom - 10;
+          const panel = anchorEl.closest('.dshwv-qedit,.dshwv-bubcard').querySelector('.whale-style-preview');
+          const above = r.top - (panel ? panel.getBoundingClientRect().bottom : 8) - 4;
+          const upwards = available < 130 && above > available;
+          menuEl.style.maxHeight = Math.max(48, upwards ? above : available) + 'px';
+          if (upwards) menuEl.style.top = Math.max(4, r.top - menuEl.offsetHeight - 2) + 'px';
+        }
       } catch (err) {}
     }
     var bubbleSysFontList = [];
@@ -5787,6 +5822,8 @@
       moduleColorEl = null;
       moduleSizeEl = null;
       moduleBodyEl.innerHTML = '';
+      WhaleStylePreview.detach(moduleBodyEl);
+      previewModule(moduleBodyEl, m);
       wb(moduleTitleEl, "textContent", (function(moduleEditNew,moduleTypeName,m){ return function(){ return (moduleEditNew ? wm("widget.newModule2") : wm("widget.editModule")) + moduleTypeName(m.type, m); }; })(moduleEditNew,moduleTypeName,m));
       if (m.type === 'codex-quota') {
         var help = document.createElement('p');
@@ -6054,6 +6091,7 @@
               if (!l) return;
               var wrap = document.createElement('div');
               wrap.className = 'dshwv-linerow';
+              wrap.addEventListener('focusin', function () { activePreviewLine = l; });
               var lr = document.createElement('div');
               lr.className = 'dshwv-audiorow';
               var wt = document.createElement('input');
@@ -6070,10 +6108,10 @@
               var tx = document.createElement('input');
               tx.type = 'text';
               tx.className = 'dshwv-linetx';
-              tx.value = l.t;
+              tx.value = l.i18nKey ? window.WhaleI18n.t(l.i18nKey) : l.t;
               wb(tx, "placeholder", (function(){ return function(){ return wm("widget.sentence"); }; })());
               tx.addEventListener('input', function () {
-                l.t = tx.value || ' ';
+                l.t = tx.value || ' '; delete l.i18nKey;
               });
               lr.appendChild(tx);
               var ed = document.createElement('button');
@@ -6117,10 +6155,8 @@
         addL.className = 'dshwv-addline';
         wb(addL, "textContent", (function(){ return function(){ return wm("widget.addSentence"); }; })());
         addL.addEventListener('click', function () {
-          m.lines.push({
-            t: wm("widget.newSentence"),
-            w: 1
-          });
+          activePreviewLine = { t: wm("widget.newSentence"), w: 1 };
+          m.lines.push(activePreviewLine);
           renderLines();
         });
         moduleBodyEl.appendChild(addL);
@@ -6408,6 +6444,8 @@
           if (moduleOnSave) moduleOnSave(moduleEditRef);
         }
         moduleMask.style.display = 'none';
+        WhaleStylePreview.detach(moduleBodyEl);
+        activePreviewLine = null;
         moduleEditRef = null;
         moduleOnSave = null;
         moduleEditNew = false;
@@ -7722,11 +7760,7 @@
         sceneOpen('normal', bubbleRenderDefault, BUBBLE_MS);
       }
     }
-    function bubbleModuleFontU(level) {
-      var n = Number(level) || 6;
-      n = Math.max(1, Math.min(50, Math.round(n)));
-      return Math.round(40 + (n - 1) * 200 / 49);
-    }
+    const { blockOf, bubbleModuleFontU } = window.WhaleModuleStyle;
     function bubbleAmountText() {
       return state.balance === null ? '…' : fmt(state.balance, state.currency);
     }
@@ -7823,9 +7857,6 @@
       for (var i = 0; i < keys.length; i++) s = s.split('{' + keys[i] + '}').join(String(map[keys[i]]));
       return s;
     }
-    function bubbleMarqueeDur() {
-      return Math.round(1500 + Math.random() * 3000) + 'ms';
-    }
     function bubblePickLine(lines, avoidIdx) {
       if (!Array.isArray(lines) || !lines.length) return null;
       if (lines.length === 1) return 0;
@@ -7896,84 +7927,6 @@
       }
       var ROW_MAX = 6;
       var MOD_MAX = 6;
-      function blockOf(m, rowContent) {
-        var line = rowContent ? rowContent.line : null;
-        var fSize = m.size;
-        var fColor = m.color;
-        var fBold = m.bold;
-        var fItalic = m.italic;
-        var fUl = m.ul;
-        var fRgb = m.rgb;
-        if (line) {
-          if (line.size) fSize = line.size;
-          if (line.color) fColor = line.color;
-          if (line.bold === false) fBold = false; else if (line.bold === true) fBold = true;
-          if (line.italic === false) fItalic = false; else if (line.italic === true) fItalic = true;
-          if (line.ul === false) fUl = false; else if (line.ul === true) fUl = true;
-          if (line.rgb) fRgb = line.rgb;
-        }
-        if (m.type === 'random' && fBold !== false) fBold = true;
-        var effBg = '';
-        var effBgRgb = '';
-        {
-          if (line && line.bgRgb) effBgRgb = String(line.bgRgb); else if (line && line.bg) effBg = String(line.bg);
-          if (!effBgRgb && !effBg) {
-            if (m.bgRgb) effBgRgb = String(m.bgRgb); else if (m.bg) effBg = String(m.bg);
-          }
-        }
-        if (effBgRgb === 'true') effBgRgb = 'macaron';
-        var needBg = !!(effBgRgb || effBg);
-        var row = document.createElement('div');
-        row.className = 'dshwv-trow';
-        row.dataset.bubbleModule = m.type || 'text';
-        var tx = row;
-        if (needBg) {
-          row.style.padding = '1px 6px';
-          row.style.borderRadius = '7px';
-          row.style.textShadow = 'none';
-          tx = document.createElement('span');
-          tx.className = 'dshwv-trowtx';
-          row.appendChild(tx);
-        }
-        tx.textContent = String(rowContent.txt);
-        if (rowContent.moneyText) WhaleMoney.bind(tx, rowContent.moneyText);
-        row.style.fontSize = 'calc(var(--dshw-u) * ' + bubbleModuleFontU(fSize) + ')';
-        if (fBold) row.style.fontWeight = m.type === 'balance' ? '900' : '700'; else if (m.type === 'balance') row.style.fontWeight = '800';
-        if (fItalic) row.style.fontStyle = 'italic';
-        if (fUl) row.style.textDecoration = 'underline';
-        var fFont = m.fontFamily || '';
-        if (line && line.fontFamily) fFont = line.fontFamily;
-        if (fFont) row.style.fontFamily = fFont;
-        var marquee = fRgb;
-        function applyTextGradient(target, g) {
-          target.classList.add('dshwv-rgb');
-          var scheme = g === true ? 'macaron' : String(g || 'macaron');
-          if (scheme === 'candy' || scheme === 'rouge' || scheme === 'bamboo' || scheme === 'aurora' || scheme === 'deepsea' || scheme === 'sunset' || scheme === 'forest' || scheme === 'champagne' || scheme === 'lavender' || scheme === 'mint' || scheme === 'lava' || scheme === 'galaxy' || scheme === 'ink' || scheme === 'indigo') target.classList.add('dshwv-rgb-' + scheme);
-        }
-        if (marquee) {
-          var mt = needBg ? tx : row;
-          applyTextGradient(mt, marquee);
-          mt.style.animationDuration = bubbleMarqueeDur();
-        } else if (fColor) {
-          row.style.color = fColor;
-        }
-        if (needBg) {
-          if (effBgRgb) {
-            row.classList.add('dshwv-bgrgb');
-            if (effBgRgb === 'candy' || effBgRgb === 'rouge' || effBgRgb === 'bamboo' || effBgRgb === 'aurora' || effBgRgb === 'deepsea' || effBgRgb === 'sunset' || effBgRgb === 'forest' || effBgRgb === 'champagne' || effBgRgb === 'lavender' || effBgRgb === 'mint' || effBgRgb === 'lava' || effBgRgb === 'galaxy' || effBgRgb === 'ink' || effBgRgb === 'indigo' || effBgRgb === 'macaron') row.classList.add('dshwv-bgrgb-' + effBgRgb);
-            row.style.animationDuration = bubbleMarqueeDur();
-          } else if (effBg) {
-            row.style.background = effBg;
-          }
-        }
-        return {
-          el: row,
-          tx: tx,
-          fSize: fSize,
-          mod: m,
-          bg: needBg
-        };
-      }
       function maybeWrap(blk) {
         if (!blk) return;
         try {
