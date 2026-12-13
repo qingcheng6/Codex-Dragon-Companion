@@ -89,7 +89,7 @@ export async function bridgeRequest(route, { method = 'GET', body, dataDir = DAT
     const socket = net.createConnection(info.pipe); let input = '', settled = false;
     const finish = (error, value) => { if (settled) return; settled = true; socket.destroy(); error ? reject(error) : resolve(value); };
     socket.setEncoding('utf8'); socket.setTimeout(timeoutMs, () => finish(new Error('挂件响应超时')));
-    socket.on('error', () => finish(new Error('挂件尚未运行')));
+    socket.on('error', error => finish(Object.assign(new Error('挂件尚未运行'), { code: error.code })));
     socket.on('connect', () => socket.write(JSON.stringify({ token: info.token, route, method, body }) + '\n'));
     socket.on('data', data => {
       input += data;

@@ -11,7 +11,7 @@ $DataDir = Get-WhaleFullPath $DataDir
 foreach ($location in @($Source,$target,$DataDir)) { Assert-WhalePlainPath $location }
 if ($DataDir -eq $target -or $DataDir.StartsWith($target + '\',[StringComparison]::OrdinalIgnoreCase) -or $target.StartsWith($DataDir + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Plugin code and user data must be separate directories.' }
 $manifest = Get-Content -LiteralPath (Join-Path $Source '.codex-plugin\plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($manifest.name -cne 'api-balance-whale' -or $manifest.version -notmatch '^0\.(?:3\.[012]|4\.0)(?:\+codex\.[A-Za-z0-9.-]+)?$') { throw 'This installer requires a supported release manifest.' }
+if ($manifest.name -cne 'api-balance-whale' -or $manifest.version -notmatch '^0\.(?:3\.[0123]|4\.0)(?:\+codex\.[A-Za-z0-9.-]+)?$') { throw 'This installer requires a supported release manifest.' }
 $node = Find-WhaleNode
 Invoke-WhaleCommand $node @((Join-Path $Source 'scripts\check-package.mjs'))
 $cli = Find-WhaleCodex $CodexCli
@@ -69,7 +69,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Codex rejected the plugin installation.' }
         $installResult | ConvertFrom-Json | Out-Null
         $receipt.stage='plugin-registered'; Write-WhaleReceipt (Join-Path $backupRoot 'installation.json') $receipt
-        $catalog = & $cli plugin list --json
+        $catalog = & $cli plugin list --marketplace $marketplaceInfo.marketplaceName --json
         if ($LASTEXITCODE -ne 0) { throw 'Cannot verify installed plugin registration.' }
         $installed = @((($catalog | ConvertFrom-Json).installed) | Where-Object { $_.pluginId -ceq ('api-balance-whale@' + $marketplaceInfo.marketplaceName) -and $_.version -ceq $manifest.version -and $_.installed -eq $true -and $_.enabled -eq $true })
         if ($installed.Count -ne 1) { throw 'Codex did not report one enabled installation matching the manifest.' }
