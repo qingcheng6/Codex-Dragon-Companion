@@ -35,3 +35,28 @@ test('UI state ignores invalid updates without discarding the cached settings', 
   store.set({ 'dshw-pos': 'saved' }); store.set(null); store.set([]); store.set('bad');
   await store.flush(); assert.equal(store.get()['dshw-pos'], 'saved');
 });
+
+test('appearance migrates without losing old keys and preserves unsupported settings files', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'dragon-appearance-'));
+  t.after(() => fs.rm(directory, {recursive:true, force:true}));
+  const file = path.join(directory, 'ui-state.json');
+  const settings = path.join(directory, 'settings.json');
+  const legacy = { 'dshw-theme':'dark', 'dshw-pos':'old', 'dshw-quota-module-styles':'{"week":{"rgb":"ink"}}' };
+  await fs.writeFile(file, JSON.stringify(legacy));
+  const store = new UiStateStore(file);
+  await store.flush();
+  const migrated = JSON.parse(await fs.readFile(settings, 'utf8'));
+  assert.equal(migrated.schemaVersion, 1);
+  assert.equal(migrated.appearance['dshw-theme'], 'dark');
+  assert.equal(migrated.appearance['dshw-pos'], undefined);
+  assert.deepEqual(new UiStateStore(file).get(), legacy);
+  store.set({...legacy, 'dshw-theme':'unknown'});
+  assert.equal(store.get()['dshw-theme'], 'dark');
+  await store.flush();
+  const future = JSON.stringify({schemaVersion:99});
+  await fs.writeFile(settings, future);
+  const compatibility = new UiStateStore(file);
+  compatibility.set({...legacy, 'dshw-theme':'light'});
+  await compatibility.flush();
+  assert.equal(await fs.readFile(settings, 'utf8'), future);
+});

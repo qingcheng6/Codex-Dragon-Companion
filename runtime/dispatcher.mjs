@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module';
 import { localizeResponse } from '../lib/i18n-response.mjs';
+const { UiStateStore } = createRequire(import.meta.url)('../desktop/ui-state-store.cjs');
+const { appearance } = createRequire(import.meta.url)('../desktop/appearance-settings.cjs');
 const { loadCatalogs, savedLocale } = createRequire(import.meta.url)('../lib/i18n.cjs');
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +30,7 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 const jsonResult = (status, payload) => ({ status, headers: { 'content-type': 'application/json; charset=utf-8' }, body: Buffer.from(JSON.stringify(payload)) });
 
 // Dispatch original resource handlers entirely in process; no HTTP listener exists.
-export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor = true, autoRefresh = true, fetchImpl, fxFetchImpl = fetchImpl, onStop = () => {}, onShow = () => {}, statusInfo = () => ({}) } = {}) {
+export function createDispatcher({ dataDir = DATA_HOME, uiStore, service = null, monitor = true, autoRefresh = true, fetchImpl, fxFetchImpl = fetchImpl, onStop = () => {}, onShow = () => {}, statusInfo = () => ({}) } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   migrateData(dataDir);
   const whale = service || new WhaleService({ dataDir, ...(fetchImpl ? { fetchImpl } : {}) });
@@ -48,6 +50,7 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
   }
   const catalogs = loadCatalogs(ROOT);
   const stateFile = path.join(dataDir, 'ui-state.json');
+  const state = uiStore ?? new UiStateStore(stateFile);
   const buildVersion = readJson(path.join(ROOT, '.codex-plugin', 'plugin.json'), {}).version || VERSION;
   const buildRevision = readJson(path.join(ROOT, 'package.json'), {}).codexBuild || '';
   let closing = false, closeJob = null;
@@ -106,13 +109,16 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
         if (method !== 'GET') return jsonResult(405, { ok: false });
         return jsonResult(200, { ok: true, policy: MEDIA_POLICY });
       }
+      if (url.pathname === '/api/v1/settings' && method === 'GET') {
+        return jsonResult(200, { ok:true, schemaVersion:1, appearance:appearance(state.get()) });
+      }
       if (url.pathname === '/api/ui-state') {
-        if (method === 'GET') return jsonResult(200, { ok: true, values: readJson(stateFile, {}) });
+        if (method === 'GET') return jsonResult(200, { ok: true, values: state.get() });
         if (method === 'PUT') {
-          const input = parsed(), values = {};
+          const input = parsed();
           if (!input || Array.isArray(input) || typeof input !== 'object') return jsonResult(400, { ok: false });
-          for (const [key, value] of Object.entries(input)) if (/^dshw[-v]/.test(key) && typeof value === 'string' && value.length < 1024 * 1024) values[key] = value;
-          writeJson(stateFile, values); return jsonResult(200, { ok: true });
+          state.set(input);
+          await state.flush(); return jsonResult(200, { ok: true });
         }
         return jsonResult(405, { ok: false });
       }
@@ -155,6 +161,7 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
     closeJob = (async () => {
       const failures = [];
       insights.close();
+      if (!uiStore) await state.flush().catch(error => failures.push(error));
       try { await fx.close(); } catch (error) { failures.push(error); }
       try { await watcher?.stop({ timeoutMs: 1200 }); } catch (error) { failures.push(error); }
       try { await whale.close?.({ timeoutMs: 3000 }); } catch (error) { failures.push(error); }
