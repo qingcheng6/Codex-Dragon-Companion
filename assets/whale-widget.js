@@ -1291,7 +1291,7 @@
         condBox.style.gap = '6px 14px';
         condBox.style.textAlign = 'left';
         condBox.style.fontSize = '12px';
-        condBox.style.color = gptThemeColor('ink');
+        condBox.style.color = 'var(--gpt-ink)';
         function segCond() {
           var s = document.createElement('span');
           s.style.display = 'inline-flex';
@@ -2267,7 +2267,7 @@
         document.body.appendChild(mask);
       } catch (err) {}
     }
-    var USAGE_PALETTE = [gptThemeColor('ink'), '#e0433f', '#2fa24c', '#b060c8', '#e89a2e', '#3aa6c8', '#d06a8a', '#7a8b2f', '#6a6ad0', '#c84a8a'];
+    var USAGE_PALETTE = ['var(--gpt-ink)', '#e0433f', '#2fa24c', '#b060c8', '#e89a2e', '#3aa6c8', '#d06a8a', '#7a8b2f', '#6a6ad0', '#c84a8a'];
     function usageAggModels(daysArr) {
       var map = {};
       (daysArr || []).forEach(function (day) {
@@ -3348,7 +3348,15 @@
         return [];
       }
     }
-    function bubbleDefaultQueue() { return bubbleParseDefaultItems(); }
+    function bubbleDefaultQueue() {
+      if (window.WhaleAccountView?.mode === 'subscription') {
+        return [
+          { kind:'custom', modules:[{ type:'codex-quota' }] },
+          { kind:'custom', modules:[{ type:'random', size:14, lines:window.WhaleAccountView.defaultPhraseLines() }] }
+        ];
+      }
+      return bubbleParseDefaultItems();
+    }
     function bubbleKindLabel(kind) {
       return BUBBLE_KIND_LABEL[kind === 'random' ? 'random' : kind === 'custom' ? 'custom' : 'normal'];
     }
@@ -3363,6 +3371,7 @@
     }
     function bubbleModuleSummary(m) {
       m = m || ({});
+      if (m.type === 'codex-quota') return wm('panels.quotaCompositeModule');
       if (m.type === 'balance') return wm("widget.balanceAmount");
       if (m.type === 'today') return wm("widget.observedToday2");
       if (m.type === 'image') return wm("widget.imageAnimation");
@@ -3372,6 +3381,7 @@
     }
     function bubbleModuleListLabel(m) {
       m = m || ({});
+      if (m.type === 'codex-quota') return wm('panels.quotaCompositeModule');
       if (m.type === 'text') return wm("widget.text") + (localizedModuleField(m, 'text').slice(0, 24) || wm("widget.empty"));
       if (m.type === 'link') return wm("widget.link") + (localizedModuleField(m, 'text').slice(0, 24) || wm("widget.openLink"));
       if (m.type === 'random') return m.name || wm("widget.customRandomText");
@@ -3783,13 +3793,14 @@
     function bubbleEditorDirty() {
       try {
         if (bubbleEditorSnap === null) return true;
-        return bubbleEditorSnap !== JSON.stringify([bubbleEditItems, bubbleLib]);
+        return bubbleEditorSnap !== JSON.stringify([bubbleEditItems, bubbleLib, bubblePressAdvance.checked]);
       } catch (err) {
         return true;
       }
     }
     function openBubbleEditor() {
       if (bubbleOpening || bubbleMask.style.display === 'flex') return;
+      window.WhaleAccountView?.close();
       bubbleOpening = true;
       loadBubbleCfg().then(function () {
         bubbleEditorRevision = bubbleRevision;
@@ -3841,7 +3852,8 @@
             modules: src.modules ? JSON.parse(JSON.stringify(src.modules)) : undefined
           }));
         }
-        bubbleEditorSnap = JSON.stringify([bubbleEditItems, bubbleLib]);
+        bubblePressAdvance.checked = bubbleCfg?.pressAdvance === true;
+        bubbleEditorSnap = JSON.stringify([bubbleEditItems, bubbleLib, bubblePressAdvance.checked]);
         renderBubbleEditor();
         bubbleMask.style.display = 'flex';
       } catch (err) {}
@@ -3853,6 +3865,7 @@
     function bubbleEditorReset() {
       showConfirm(wm("widget.restoreTheDefaultSequenceBalanceThenGptAnimation"), function () {
         bubbleEditItems = bubbleDefaultQueue();
+        bubblePressAdvance.checked = false;
         renderBubbleEditor();
       });
     }
@@ -3865,6 +3878,7 @@
             expectedRevision: bubbleEditorRevision,
             v: 1,
             items: items,
+            pressAdvance: bubblePressAdvance.checked,
             lib: bubbleLib
           }, function (ok) {
             if (ok !== false) closeBubbleEditor();
@@ -4000,7 +4014,7 @@
       return qeditEl;
     }
     function qeditClose() {
-      if (qeditEl) qeditEl.style.display = 'none';
+      if (qeditEl) { qeditEl.style.display = 'none'; delete qeditEl.dataset.quotaStyle; }
       qeditCtx = null;
     }
     function qRow() {
@@ -4318,7 +4332,7 @@
         }, 320, false);
       }
     }
-    function openQuickModuleEditor(m) {
+    function openQuickModuleEditor(m, options) {
       if (!m || m.type === 'image' || m.type === 'random' || m.type === 'text') return;
       qeditClose();
       var box = qeditEnsure();
@@ -4327,7 +4341,12 @@
         kind: 'module',
         m: m
       };
+      if (options) {
+        box.dataset.quotaStyle = 'true';
+        var title = document.createElement('strong'); title.textContent = options.title; box.appendChild(title);
+      }
       function changed() {
+        if (options) { options.onChange(m); return; }
         try {
           renderBubblePv();
         } catch (err) {}
@@ -4390,7 +4409,14 @@
         r.appendChild(qb2);
         box.appendChild(r);
       }
-      tplRow();
+      if (!options) tplRow();
+      else if (options.allowText) {
+        var textRow = qRow(); textRow.appendChild(qLabel(wm("widget.content")));
+        var editor = document.createElement("textarea"); editor.className = "dshwv-qedit-content";
+        editor.value = m.text || ""; editor.maxLength = 240;
+        editor.addEventListener("input", function () { m.text = editor.value; changed(); });
+        textRow.appendChild(editor); box.appendChild(textRow);
+      }
       {
         box.appendChild(bubbleFontEditRow(function () {
           return m.fontFamily || '';
@@ -4416,7 +4442,7 @@
             changed();
           });
           changed();
-        });
+        }, options ? { label: wm('panels.quotaStyleTextColor') } : undefined);
         grp2.appendChild(ccA.row);
         var bgCur = m.bgRgb ? m.bgRgb : m.bg ? 'solid' : 'none';
         var bgcA = qColorSelectBuild(bgCur, function (v) {
@@ -4451,6 +4477,14 @@
           m.bg = hex;
           changed();
         });
+      }
+      if (options) {
+        var resetButton = document.createElement("button"); resetButton.type = "button";
+        resetButton.className = "whale-quota-bubble-action"; resetButton.textContent = options.resetLabel;
+        resetButton.onclick = function () { options.onReset(); qeditClose(); };
+        box.appendChild(resetButton);
+        qeditPlace(options.anchor.getBoundingClientRect(), 335, true);
+        return;
       }
       try {
         var pr = bubblePvPrevEl.getBoundingClientRect();
@@ -4584,6 +4618,11 @@
     function renderBubblePal() {
       bubblePalEl.innerHTML = '';
       var defs = [{
+        key:'codex-quota',
+        label:wm('panels.quotaCompositeModule'),
+        pin:true,
+        cb:function () { bubbleModuleAdd(bubblePaletteModule('codex-quota')); }
+      }, {
         key: 'text',
         label: wm("widget.text2"),
         cb: function () {
@@ -4917,6 +4956,7 @@
       } catch (err) {}
     }
     function bubblePaletteModule(key) {
+      if (key === 'codex-quota') return {type:'codex-quota'};
       if (key === 'text') return {
         type: 'text',
         text: wm("widget.newContent"),
@@ -4959,7 +4999,7 @@
       var rows = bubbleRowsOf(it.modules || []);
       for (var r = 0; r < rows.length; r++) {
         (function (ri, rowMods) {
-          var isImgRow = !!(rowMods[0] && rowMods[0].type === 'image');
+          var isImgRow = !!(rowMods[0] && ['image','codex-quota'].includes(rowMods[0].type));
           var bar = document.createElement('div');
           bar.className = 'dshwv-pvrow dshwv-pvrowline';
           wb(bar, "title", (function(isImgRow){ return function(){ return isImgRow ? wm("widget.imageRowDragToReorder") : wm("widget.upTo6ModulesPerRowDragTo"); }; })(isImgRow));
@@ -5210,6 +5250,12 @@
     wb(bubbleAddBtn, "textContent", (function(){ return function(){ return wm("widget.addNextBubble"); }; })());
     bubbleAddBtn.addEventListener('click', bubbleAddMore);
     bubbleCard.appendChild(bubbleAddBtn);
+    var advanceRow = document.createElement('label'); advanceRow.className = 'dshwv-audiorow whale-bubble-advance';
+    var bubblePressAdvance = document.createElement('input'); bubblePressAdvance.type = 'checkbox';
+    bubblePressAdvance.className = 'dshwv-check'; advanceRow.appendChild(bubblePressAdvance);
+    var advanceText = document.createElement('span');
+    wb(advanceText, 'textContent', function () { return wm('panels.quotaBubblePressAdvance'); });
+    advanceRow.appendChild(advanceText); bubbleCard.appendChild(advanceRow);
     var bubbleBtns = document.createElement('div');
     bubbleBtns.className = 'dshwv-bubbtns';
     function bubbleBtn(label, cls, fn) {
@@ -5667,6 +5713,7 @@
             o.style.fontFamily = fv || '';
             o.addEventListener('click', function () {
               if (setVal) setVal(fv);
+              custom.value = '';
               closeFontMenu();
               syncHead();
               fill();
@@ -5709,11 +5756,25 @@
         }, true);
       }
       row.appendChild(box);
+      var custom = document.createElement("input"); custom.type = "text";
+      custom.className = "dshwv-qedit-content dshwv-custom-font"; custom.maxLength = 160;
+      wb(custom, "placeholder", function () { return wm("panels.quotaFontCustom"); });
+      wb(custom, "aria-label", function () { return wm("panels.quotaFontCustom"); });
+      custom.addEventListener("change", function () {
+        var font = custom.value.trim();
+        if (!font || CSS.supports("font-family", font)) {
+          custom.setCustomValidity(""); setVal(font); syncHead(); fill();
+        } else { custom.setCustomValidity(wm("panels.quotaFontInvalid")); custom.reportValidity(); }
+      });
+      custom.addEventListener("input", function () { custom.setCustomValidity(""); });
+      if (currentVal() && !FONT_OPTIONS.some(function (item) { return item[0] === currentVal(); })) custom.value = currentVal();
+      row.appendChild(custom);
       syncHead();
       fill();
       return row;
     }
     function moduleTypeName(t, m) {
+      if (t === 'codex-quota') return wm('panels.quotaCompositeModule');
       if (t === 'balance') return wm("widget.balanceAmount");
       if (t === 'today') return wm("widget.observedToday2");
       if (t === 'image') return wm("widget.imageAnimation");
@@ -5727,6 +5788,18 @@
       moduleSizeEl = null;
       moduleBodyEl.innerHTML = '';
       wb(moduleTitleEl, "textContent", (function(moduleEditNew,moduleTypeName,m){ return function(){ return (moduleEditNew ? wm("widget.newModule2") : wm("widget.editModule")) + moduleTypeName(m.type, m); }; })(moduleEditNew,moduleTypeName,m));
+      if (m.type === 'codex-quota') {
+        var help = document.createElement('p');
+        wb(help, 'textContent', function () { return wm('panels.quotaCompositeHelp'); });
+        moduleBodyEl.appendChild(help);
+        var quotaStyles = document.createElement('div');
+        quotaStyles.className = 'whale-quota-module-styles';
+        quotaStyles.setAttribute('role', 'group');
+        wb(quotaStyles, 'ariaLabel', function () { return wm('panels.quotaModuleStyles'); });
+        window.WhaleAccountView?.appendQuotaStyleControls(quotaStyles);
+        moduleBodyEl.appendChild(quotaStyles);
+        return;
+      }
       function moduleTplRow() {
         var row = document.createElement('div');
         row.className = 'dshwv-audiorow';
@@ -5743,8 +5816,8 @@
         inp.style.borderRadius = '6px';
         inp.style.padding = '3px 6px';
         inp.style.fontSize = '12px';
-        inp.style.color = gptThemeColor('ink');
-        inp.style.background = gptThemeColor('surface');
+        inp.style.color = 'var(--gpt-ink)';
+        inp.style.background = 'var(--gpt-surface)';
         inp.value = localizedModuleField(m, 'tpl');
         function hintOf() {
           if (m.type === 'balance') return wm("widget.exampleBalanceApi");
@@ -6075,6 +6148,7 @@
           if (m.imgId) moduleImgSelect.value = m.imgId;
           moduleImgSelect.dispatchEvent(new Event('change'));
           if (moduleImgDrop) moduleImgDrop.refresh();
+          renderImagePool();
         }
         moduleImgSelect.addEventListener('change', function () {
           m.imgId = moduleImgSelect.value;
@@ -6083,6 +6157,42 @@
             moduleImgPreviewEl.style.display = 'block';
           } else moduleImgPreviewEl.style.display = 'none';
         });
+        var poolPanel = document.createElement('details'); poolPanel.className = 'whale-bubble-image-pool';
+        var poolTitle = document.createElement('summary'); wb(poolTitle, 'textContent', function () { return wm('panels.quotaBubbleRandomImages'); });
+        poolPanel.appendChild(poolTitle);
+        poolPanel.open = bubbleImageChoices(m).length > 0;
+        var poolRows = document.createElement('div'); poolPanel.appendChild(poolRows);
+        var addImageChoice = document.createElement('button'); addImageChoice.type = 'button';
+        addImageChoice.className = 'dshwv-snapbtn dshwv-snapbtn-no';
+        wb(addImageChoice, 'textContent', function () { return wm('panels.quotaBubbleAddImage'); });
+        poolPanel.appendChild(addImageChoice); moduleBodyEl.appendChild(poolPanel);
+        function renderImagePool() {
+          poolRows.replaceChildren();
+          var pool = m.images = bubbleImageChoices(m);
+          var names = new Map(bubbleImgList.map(function (image) { return [image.id, image.name]; }));
+          var used = new Set(pool.map(function (image) { return image.id; }));
+          addImageChoice.disabled = !bubbleImgList.some(function (image) { return !used.has(image.id); });
+          for (const [index, choice] of pool.entries()) {
+            var choiceRow = document.createElement('div'); choiceRow.className = 'dshwv-audiorow';
+            const select = document.createElement('select');
+            select.setAttribute('aria-label', wm('panels.quotaBubbleRandomImages'));
+            select.add(new Option(names.get(choice.id) || choice.id, choice.id));
+            for (var image of bubbleImgList) if (!used.has(image.id)) select.add(new Option(image.name, image.id));
+            select.onchange = function () { choice.id = select.value; renderImagePool(); };
+            var weight = document.createElement('input'); weight.type = 'number'; weight.min = '1'; weight.max = '100';
+            weight.setAttribute('aria-label', wm('panels.quotaBubbleWeight'));
+            weight.value = Math.min(100, Math.max(1, Math.round(Number(choice.w) || 1)));
+            weight.onchange = function () { choice.w = Math.min(100, Math.max(1, Math.round(Number(this.value) || 1))); this.value = choice.w; };
+            var remove = document.createElement('button'); remove.type = 'button'; remove.textContent = wm('widget.delete');
+            remove.onclick = function () { m.images.splice(index, 1); renderImagePool(); };
+            choiceRow.append(select, weight, remove); poolRows.append(choiceRow);
+          }
+        }
+        addImageChoice.onclick = function () {
+          var existing = new Set(bubbleImageChoices(m).map(function (item) { return item.id; }));
+          var image = bubbleImgList.find(function (item) { return !existing.has(item.id); });
+          if (image) { m.images = [...bubbleImageChoices(m), { id:image.id, w:1 }]; renderImagePool(); }
+        };
         var fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = 'image/png,image/gif';
@@ -6291,7 +6401,7 @@
         if (saved && moduleEditRef) {
           if (moduleColorEl) moduleEditRef.color = moduleColorEl.value === gptThemeColor('ink') && !moduleEditRef.color ? '' : moduleColorEl.value;
           if (moduleSizeEl) moduleEditRef.size = Math.max(1, Math.min(50, Math.round(Number(moduleSizeEl.value) || 6)));
-          if (moduleEditRef.type === 'image' && !moduleEditRef.imgId) {
+          if (moduleEditRef.type === 'image' && !moduleEditRef.imgId && !bubbleImageChoices(moduleEditRef).length) {
             showConfirm(wm("widget.chooseOrUploadAnImageFirst"), function () {});
             return;
           }
@@ -7357,7 +7467,7 @@
       var cur = null;
       for (var i = 0; i < mods.length; i++) {
         var m = mods[i] || ({});
-        if (m.type === 'image') {
+        if (m.type === 'image' || m.type === 'codex-quota') {
           out.push([m]);
           cur = null;
           continue;
@@ -7581,6 +7691,7 @@
       return last && last.item || null;
     }
     function bubbleShowSeqNext() {
+      window.WhaleAccountView?.closeSequenceQuota();
       var step = bubbleSeq[bubbleSeqIdx];
       if (!step) {
         hideBubble();
@@ -7590,6 +7701,11 @@
       var item = bubbleIsChoice(step) ? bubblePickChoiceStep(step) : step;
       if (!item) {
         hideBubble();
+        return;
+      }
+      if (item.kind === 'custom' && item.modules?.length === 1 && item.modules[0].type === 'codex-quota') {
+        bubbleClearAll(); bubbleCloseVisual(); bubbleScene = null; costBubbleActive = false;
+        bubbleShown = window.WhaleAccountView?.openSequenceQuota(root, bubbleNext, hideBubble) || false;
         return;
       }
       if (item.kind === 'random') {
@@ -7714,26 +7830,25 @@
       if (!Array.isArray(lines) || !lines.length) return null;
       if (lines.length === 1) return 0;
       var total = 0;
-      for (var i = 0; i < lines.length; i++) total += Math.max(1, Number(lines[i].w) || 1);
-      var pick;
-      for (var guard = 0; guard < 6; guard++) {
-        var r = Math.random() * total;
-        var acc = 0;
-        pick = lines.length - 1;
-        for (var j = 0; j < lines.length; j++) {
-          acc += Math.max(1, Number(lines[j].w) || 1);
-          if (r < acc) {
-            pick = j;
-            break;
-          }
-        }
-        if (pick !== avoidIdx) break;
+      for (var i = 0; i < lines.length; i++) if (i !== avoidIdx) total += Math.max(1, Number(lines[i].w) || 1);
+      var pick = Math.random() * total;
+      for (var j = 0; j < lines.length; j++) {
+        if (j === avoidIdx) continue;
+        pick -= Math.max(1, Number(lines[j].w) || 1);
+        if (pick < 0) return j;
       }
-      return pick;
+      return avoidIdx === 0 ? 1 : 0;
     }
-    
+    function bubbleImageChoices(module) {
+      var unique = new Map();
+      for (var item of Array.isArray(module.images) ? module.images : []) {
+        if (item && typeof item.id === 'string' && item.id && !unique.has(item.id)) unique.set(item.id, item);
+      }
+      return [...unique.values()];
+    }
     function bubbleRowContentOf(mod) {
       mod = mod || ({});
+      if (mod.type === 'codex-quota') return {txt:wm('panels.quotaCompositeModule'), line:null};
       if (mod.type === 'balance' || mod.type === 'today') {
         var captured = { balance: state.balance, todayUsage: state.todayUsage, currency: state.currency || 'USD' };
         var moneyText = function () {
@@ -7751,7 +7866,8 @@
         var pi = bubblePickLine(mod.lines, mod._lastPick);
         if (pi !== null && pi !== undefined && mod.lines[pi]) {
           mod._lastPick = pi;
-          var selectedText = mod.lines[pi].t;
+          var selected = mod.lines[pi];
+          var selectedText = String(selected.i18nKey ? wt(selected.i18nKey) : selected.t || '').trim().replace(/[。．.]+$/u, '');
           var selectedMoney = reminder ? reminderText(selectedText) : null;
           return {
             txt: selectedMoney ? selectedMoney() : selectedText,
@@ -7905,6 +8021,13 @@
       for (var g = 0; g < groups.length; g++) {
         var grp = groups[g];
         if (!grp || !grp.length) continue;
+        if (grp[0].type === 'codex-quota') {
+          if (rows >= ROW_MAX) continue;
+          var host = document.createElement('div'); host.className = 'dshwv-trow whale-quota-embedded';
+          parentEl.append(host);
+          window.WhaleAccountView?.mountQuotaModule(host);
+          rows++; continue;
+        }
         if (grp[0].type === 'image') {
           var md = grp[0];
           if (imgDone || !md.imgId) continue;
@@ -7990,6 +8113,15 @@
       var rows = new Map();
       var copies = (Array.isArray(mods) ? mods : []).map(function (original) {
         var copy = bubbleCloneModule(original);
+        if (copy.type === 'image') {
+          var choices = bubbleImageChoices(copy);
+          if (choices.length) {
+            var previous = remember && original && typeof original === 'object' ? bubblePreviousPicks.get(original) : undefined;
+            var index = bubblePickLine(choices, choices.findIndex(function (image) { return image.id === previous; }));
+            copy.imgId = choices[index].id;
+            if (remember && original && typeof original === 'object') bubblePreviousPicks.set(original, copy.imgId);
+          }
+        }
         if (copy.type === 'random') copy._lastPick = remember && original && typeof original === 'object' ? bubblePreviousPicks.get(original) : undefined;
         var content = bubbleRowContentOf(copy);
         if (remember && copy.type === 'random' && original && typeof original === 'object') bubblePreviousPicks.set(original, copy._lastPick);
@@ -8049,10 +8181,43 @@
         if (window.WhaleBubbleLayout) window.WhaleBubbleLayout.observe(tb, {preview:true});
       } catch (err) {}
     }
+    var quotaStyleGradients = new Map();
+    window.WhaleAccountView?.setStyleEditor({
+      open: openQuickModuleEditor,
+      openPhrases: openBubbleEditor,
+      closeClassic: hideBubble,
+      gradient: function (name) {
+        var scheme = name === true ? 'macaron' : name;
+        if (!/^[a-z]+$/.test(scheme || '')) return '';
+        if (!quotaStyleGradients.has(scheme)) {
+          var probe = document.createElement('span');
+          probe.hidden = true; probe.className = 'dshwv-trowtx dshwv-rgb dshwv-rgb-' + scheme;
+          document.body.append(probe);
+          quotaStyleGradients.set(scheme, getComputedStyle(probe).backgroundImage);
+          probe.remove();
+        }
+        return quotaStyleGradients.get(scheme);
+      }
+    });
+    window.WhaleAccountView?.setPhraseSource(function () {
+      if (!bubbleCfg) return [];
+      return bubbleSeq.flatMap(function (step) {
+        var items = bubbleIsChoice(step) ? bubbleChoiceOptions(step).map(function (option) { return option.item; }) : [step];
+        return items.flatMap(function (item) {
+          return (item?.modules || []).flatMap(function (mod) {
+            if (mod?.type === 'text' && mod.i18nKey !== 'widget.apiBalance') return [{ text: localizedModuleField(mod, 'text'), style:{...mod}, rainbow:!!mod.rgb }];
+            if (mod?.type === 'random') return (mod.lines || []).filter(Boolean).map(function (line) {
+              return {text:line.i18nKey ? wt(line.i18nKey) : line.t, style:{ ...mod, ...line }, weight:line.w, rainbow:!!(line.rgb || mod.rgb)};
+            });
+            return [];
+          });
+        });
+      }).filter(function (line) { return typeof line.text === 'string' && line.text.trim(); });
+    });
     function whaleClick() {
       try {
         if (!bubbleOn) return;
-        if (window.WhaleAccountView?.mode === 'subscription') { window.WhaleAccountView.toggleBubble(root); return; }
+        if (window.WhaleAccountView?.mode === 'subscription' && !window.WhaleAccountView.classicQueue) { window.WhaleAccountView.toggleBubble(root); return; }
         if (bubbleScene && (bubbleScene.kind === 'cost' || bubbleScene.kind === 'alert')) return;
         if (!bubbleShown) {
           bubbleRoundOn = true;
@@ -8061,6 +8226,8 @@
           return;
         }
         if (!bubbleRoundOn) return;
+        if (bubbleCfg?.pressAdvance) { bubbleNext(); return; }
+        if (window.WhaleAccountView?.classicQueue) { bubbleSeqIdx = 0; bubbleShowSeqNext(); return; }
         if (bubbleSeqIdx <= 1) {
           bubbleResetTtl();
           return;
@@ -8088,7 +8255,7 @@
       } catch (err) {}
     }
     function showBubble() {
-      if (window.WhaleAccountView?.mode === 'subscription') return;
+      if (window.WhaleAccountView?.mode === 'subscription' && !window.WhaleAccountView.classicQueue) return;
       if (!bubbleOn) return;
       if (costBubbleActive) return;
       bubbleRoundOn = true;
@@ -8096,6 +8263,7 @@
       bubbleShowSeqNext();
     }
     function hideBubble() {
+      window.WhaleAccountView?.closeSequenceQuota();
       for (var pendingItem of [whaleSysItem].concat(whaleSysQueue || [])) { if (pendingItem && typeof pendingItem.onDiscard === 'function') pendingItem.onDiscard(); }
       bubbleClearAll();
       costBubbleActive = false;
@@ -10585,6 +10753,7 @@
     window.addEventListener('whale-mode-changing', function () { endDrag(null,false,true); closeMenu(); resetMenuButtonHover(); hideBubble(); window.getSelection()?.removeAllRanges(); setWidgetCursor(''); });
     window.addEventListener('whale-desktop-mode', function () { endDrag(null,false,true); closeMenu(); resetMenuButtonHover(); hideBubble(); applyAnchorPos(); settle(); window.getSelection()?.removeAllRanges(); setWidgetCursor(''); });
     window.addEventListener('whale-account-view', function () {
+      if (!bubbleCfg) bubbleSeq = bubbleDefaultQueue();
       // A display-mode switch updates this menu in place, retaining its open state.
       hideBubble(); refresh(true);
       requestAnimationFrame(function () { if (menuOpen) positionMenu(); });
@@ -10614,7 +10783,10 @@
       // Restore the saved intent instead of interpreting zero/missing points.
       if (preserveIntent || !clickAllowed || !validEnd || !drag.moved) {
         applyAnchorPos(); settle();
-        if (clickAllowed && validEnd && !drag.moved) { whaleClick(); refresh(true); }
+        if (clickAllowed && validEnd && !drag.moved) {
+          whaleClick();
+          if (window.WhaleAccountView?.mode !== 'subscription') refresh(true);
+        }
         return;
       }
       var dx = e.clientX - drag.startX;

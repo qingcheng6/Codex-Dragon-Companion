@@ -12,6 +12,13 @@ if ($Probe) { [WhaleWindows]::Probe() | ConvertTo-Json -Depth 5 -Compress; retur
 if ($Hit) { [WhaleWindows]::Hit($X, $Y) | ConvertTo-Json -Compress; return }
 Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'WindowDiagnostics.cs') -Raw)
 Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'WindowStacking.cs') -Raw)
+$whalePromptAvailable = $false
+try {
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,WindowsBase
+    $whalePromptReferences = @([Windows.Automation.AutomationElement].Assembly.Location,[Windows.Automation.ControlType].Assembly.Location,[Windows.Point].Assembly.Location)
+    Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'WindowPrompt.cs') -Raw -Encoding UTF8) -ReferencedAssemblies $whalePromptReferences
+    $whalePromptAvailable = $true
+} catch { }
 [WhaleWindows]::DetachConsole()
 $whaleFresh = $false
 $whaleMutex = [Threading.Mutex]::new($true, ('Local\CodexWhaleWatch-' + $whaleHash), [ref]$whaleFresh)
@@ -90,9 +97,13 @@ try {
             $whaleState['attached'] = ($whaleOwner -ne '0' -and $whaleOwner -eq $whaleState.window)
             $whaleState['nativeFollowing'] = [WhaleWindows]::IsFollowing()
             $whaleState['visibilityRevision'] = [WhaleWindows]::VisibilityRevision()
+            $whaleState['prompt'] = if ($whalePromptAvailable -and !$whaleStandalone) {
+                $whalePromptWindow = if ($whaleState.visible) { [long]$whaleState.window } else { 0 }
+                [WhalePromptProbe]::Observe($whalePromptWindow)
+            } else { '' }
             # Bounds belong to the native follower. Only lifecycle changes and
             # a one-second heartbeat use IPC/disk; there is no per-move I/O.
-            $whaleMessage = if ($whaleState.nativeFollowing) { @($whaleState.mode,$whaleState.mouseButtons,$whaleState.hostAlive,$whaleState.hostPid,$whaleState.window,$whaleState.visible,$whaleState.modal,$whaleState.widgetVisible,$whaleState.visibilityRevision,$whaleState.attached,$whaleState.dpi,$whaleState.bounds.width,$whaleState.bounds.height,'native') -join '|' } else { $whaleState | ConvertTo-Json -Depth 5 -Compress }
+            $whaleMessage = if ($whaleState.nativeFollowing) { @($whaleState.mode,$whaleState.mouseButtons,$whaleState.hostAlive,$whaleState.hostPid,$whaleState.window,$whaleState.visible,$whaleState.modal,$whaleState.widgetVisible,$whaleState.visibilityRevision,$whaleState.attached,$whaleState.dpi,$whaleState.bounds.width,$whaleState.bounds.height,$whaleState.prompt,'native') -join '|' } else { $whaleState | ConvertTo-Json -Depth 5 -Compress }
             if ($whaleMessage -ne $whaleLastMessage -or ($whaleNow - $whaleHeartbeat).TotalSeconds -ge 1) {
                 try {
                     $whaleState['visualDiagnostics'] = [WhaleWindowDiagnostics]::Snapshot([long]$whaleOverlay, [long]$whaleState.window)

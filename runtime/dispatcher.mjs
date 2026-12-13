@@ -28,7 +28,7 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
   const fx = createFxService({ dataDir, ...(fxFetchImpl ? { fetchImpl: fxFetchImpl } : {}) });
   const insights = createInsightsService(whale.config);
   const displayModeFile = path.join(dataDir, 'display-mode.json');
-  const displayMode = () => readJson(displayModeFile, {}).mode === 'subscription' ? 'subscription' : 'api';
+  const displayMode = () => readJson(displayModeFile, {}).mode === 'api' ? 'api' : 'subscription';
   const routes = new Map(), effects = [];
   createWidgetHost(dataDir).apply({ whale, webServer: { register: r => { routes.set(r.path, r.handler); return () => routes.delete(r.path); }, tapIndex: () => () => {} }, effect: f => effects.push(f()) });
   const watcher = monitor ? new SessionMonitor(whale) : null;
@@ -114,6 +114,7 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
       if (url.pathname === '/i18n-catalogs.js' && ['GET','HEAD'].includes(method)) return { status: 200, headers: { 'content-type': MIME['.js'] }, body: method === 'HEAD' ? Buffer.alloc(0) : Buffer.from('window.WhaleI18nCatalogs=' + JSON.stringify(catalogs).replace(/</g, '\\u003c') + ';') };
       const uiFiles = { '/i18n.js': 'i18n.js', '/bubble-layout.js':'bubble-layout.js', '/gpt-fallback.js': 'gpt-fallback.js', '/': 'widget.html', '/widget.html': 'widget.html', '/client.js': 'client.js', '/ui.css': 'ui.css', '/render.js': 'render.js', '/input.js': 'input.js', '/alpha-worker.js': 'alpha-worker.js', '/money.js': 'money.js', '/media-guard.js': 'media-guard.js', '/turn-notice.js': 'turn-notice.js', '/gesture.js':'gesture.js', '/audio-engine.js':'audio-engine.js', '/preferences-v3.js':'preferences-v3.js', '/insights.js':'insights.js', '/workshop.js':'workshop.js', '/usage-history.js':'usage-history.js', '/account-notices.js':'account-notices.js' };
       uiFiles['/account-view.js']='account-view.js';
+      uiFiles['/theme.js']='theme.js';
       uiFiles['/shape.js']='shape.js';
       uiFiles['/dashboard.js']='dashboard.js';
       let file;

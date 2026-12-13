@@ -1,3 +1,9 @@
+# Codex Dragon Companion v0.3.1
+
+- Added dark and light appearance, compact 5-hour and weekly quota bubble, editable bubble sequences and independent text styling.
+- Made the dark subscription view and the selected marquee styles the defaults on clean installs.
+- Added an installation guide, reproducible archives and checksums.
+
 # 变更记录
 
 GPT小龙娘是支持中英双语、去除旧角色内置玩梗内容的余额插件产品线，与前身小鲸鱼使用不同版本线。下面保留前身的历史标签、来源和测试归属，不将前身硬件测试算作 GPT 已通过。

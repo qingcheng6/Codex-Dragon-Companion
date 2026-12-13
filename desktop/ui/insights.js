@@ -32,22 +32,7 @@
           else text(content,'p', () => (T('noPeak')));
           return;
         }
-        text(content, 'h3', () => (T('subscription')));
-        if (!sub.available) text(content, 'p', () => (M(sub.reason) || T('subscriptionRecordsMissing')));
-        for (const item of sub.windows || []) {
-          const box = document.createElement('section'); content.append(box);
-          const valid = item.usedPercent !== null && item.usedPercent !== undefined && Number.isFinite(Number(item.usedPercent));
-          text(box, 'strong', () => (window.WhaleAccountView.quotaLabel(item)));
-          text(box, 'p', () => (valid ? T('quotaUsage',{used:Number(item.usedPercent).toFixed(1),remaining:Math.max(0,100-Number(item.usedPercent)).toFixed(1),stale:item.stale?T('dataStale'):''}) : T('quotaUnknown')));
-          if (valid) { const progress = document.createElement('progress'); progress.max = 100; progress.value = Math.max(0, Math.min(100, item.usedPercent)); B(progress,'aria-label',()=>M(item.label) || T('quota')); box.append(progress); }
-          text(box, 'p', () => (T('resetTime',{date:time(item.resetsAt)})));
-        }
-        text(content, 'h3', () => (T('localTokens7d'))); const tokens = sub.tokens || data.tokens || {};
-        for (const [key, label] of Object.entries({ total: 'total', input: 'input', output: 'output', cachedInput: 'cachedInput', reasoningOutput: 'reasoningOutput' })) text(content, 'p', () => (T('namedValue',{label:T(label),value:Number.isFinite(tokens[key])?window.WhaleI18n.number(tokens[key]):T('noRecords')})));
-        if (Number.isFinite(tokens.last5Hours)) text(content, 'p', () => (T('local5h',{tokens:T(tokens.last5Hours===1?'tokenCountOne':'tokenCountOther',{count:window.WhaleI18n.number(tokens.last5Hours)})})));
-        if (tokens.complete === false) text(content, 'p', () => (T('scanIncomplete') + M(tokens.note)));
-        text(content, 'small', () => (T('insightsDisclaimer')));
-        const pricing = data.pricing || {};
+        window.WhaleAccountView.renderQuotaWindows(content, sub.windows);
       } catch (error) { if (own === generation) { content.replaceChildren(); text(content, 'p', () => (M(error.message) || T('readFailed'))); } }
       finally { if (own === generation) refresh.disabled = false; }
     }

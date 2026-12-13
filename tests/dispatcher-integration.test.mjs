@@ -10,6 +10,7 @@ import { FX_POLICY } from '../runtime/fx.mjs';
 const fxResponse = rate => new Response(JSON.stringify({ amount: 1, base: 'USD', date: '2026-09-15', rates: { CNY: rate } }));
 async function setup(t, options = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'whale-dispatcher-'));
+  if (options.autoRefresh) await fs.writeFile(path.join(root, 'display-mode.json'), JSON.stringify({ mode: 'api' }));
   const state = { balances: 0, closes: 0 };
   const service = {
     config: { codexHome: path.join(root, 'codex'), publicInfo: () => ({ settings: { monitorSessions: false } }), resolve: () => ({ model: 'test', setting: { monitorSessions: false } }) },

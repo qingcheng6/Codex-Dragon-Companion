@@ -48,16 +48,8 @@
     function render(){
       overviewData.replaceChildren();tokenUsage.replaceChildren();
       if(account.mode==='subscription'){
-        const sub=insights?.subscription||{},grid=el(overviewData,'div','','whale-quota-grid');
-        for(const [minutes,label] of [[300,'quota5h'],[10080,'quotaWeek']]){
-          const w=(sub.windows||[]).find(w=>w.windowDurationMins===minutes),box=el(grid,'section','','whale-quota-box');
-          el(box,'span', () => T(label));el(box,'strong', () => (w&&finite(w.usedPercent)?T('remaining',{percent:Math.max(0,100-w.usedPercent).toFixed(1)}):T('notObserved')));
-          if(w&&finite(w.usedPercent)){const progress=el(box,'progress');progress.max=100;progress.value=Math.max(0,100-w.usedPercent);B(progress,'aria-label',()=>T('quotaRemaining',{label:T(label)}));}
-          el(box,'small', () => (w?T('resetAt',{date:date(w.resetsAt)}):T('waitingQuota')));if(w?.stale)el(box,'small', () => (T('staleQuota')));
-        }
-        if(!sub.available)el(overviewData,'p', () => (M(sub.reason)||T('readingQuota')),'whale-dashboard-note');
-        metric(overviewData, () => (T('turnObserved')), () => (token(lastNotice?.tokens)));
-        el(overviewData,'p', () => (T('quotaDisclaimer')),'whale-dashboard-note');
+        const sub=insights?.subscription||{};
+        account.renderQuotaWindows(overviewData, sub.windows);
         el(tokenUsage,'h3', () => (T('localTokens')));
         const totals=sub.tokens||insights?.tokens||{};
         metric(tokenUsage, () => (T('rolling5h')), () => (token(totals.last5Hours)));metric(tokenUsage, () => (T('last7d')), () => (token(totals.total)));
@@ -82,7 +74,7 @@
         if(!response.ok)throw Error(T('refreshFailed'));const data=await response.json();
         if(own!==generation||account.mode!==mode)return;
         if(mode==='subscription')insights=data;else balance=data;render();
-      }catch{if(own===generation){if(mode==='api')balance={ok:false};render();}}
+      }catch{if(own===generation){if(mode==='api')balance={ok:false};else insights=null;render();}}
       finally{if(own===generation)refreshButton.disabled=false;}
     }
     function select(next){

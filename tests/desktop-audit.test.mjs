@@ -170,7 +170,7 @@ function Register-ScheduledTask { [CmdletBinding()]param($TaskName,$InputObject,
 & ${quote(path.join(scripts, 'install-follow.ps1'))} -DataDir ${quote(data)}
 `);
   const executable = path.join(process.env.WINDIR || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
-  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', harness], { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', harness], { encoding: 'utf8', windowsHide: true, timeout: 20000 });
   assert.notEqual(result.status, 0); assert.doesNotMatch(result.stdout, /companion installed/);
   assert.match(result.stderr, /could not register or verify/);
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(data, 'follow-config.json'), 'utf8')), { sentinel: 'keep-current-monitor' });
@@ -179,10 +179,10 @@ function Register-ScheduledTask { [CmdletBinding()]param($TaskName,$InputObject,
 });
 
 test('task identity accepts a verified old cache but rejects outside installations and different data directories', { skip: process.platform !== 'win32' }, async t => {
-  const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'whale-desktop-audit-identity-'));
+  const temporary = await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()), 'whale-desktop-audit-identity-'));
   t.after(async () => {
     const resolved = path.resolve(temporary);
-    assert.ok(resolved.startsWith(path.resolve(os.tmpdir()) + path.sep) && path.basename(resolved).startsWith('whale-desktop-audit-identity-'));
+    assert.ok(resolved.startsWith(await fs.realpath(os.tmpdir()) + path.sep) && path.basename(resolved).startsWith('whale-desktop-audit-identity-'));
     await fs.rm(resolved, { recursive: true, force: true });
   });
   const codex = path.join(temporary, 'codex'), data = path.join(temporary, 'data');
@@ -219,7 +219,7 @@ foreach($case in $cases){
 $results|ConvertTo-Json -Compress
 `);
   const executable = path.join(process.env.WINDIR || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
-  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', harness], { encoding: 'utf8', windowsHide: true, timeout: 15000, env: { ...process.env, CODEX_HOME: codex } });
+  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', harness], { encoding: 'utf8', windowsHide: true, timeout: 15000, env: { ...process.env, CODEX_HOME: codex } });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout.trim()), cases.map(({ name, accepted }) => ({ name, accepted })));
 });

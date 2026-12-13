@@ -26,14 +26,14 @@ test('subscription failure consumption displays tokens without API money or fun 
   assert.equal(noticeText({ completionKind: 'failed', failureKind: 'high-demand' }), '本轮 token 暂无记录');
   assert.equal(noticeText({ completionKind: 'completed', tokens: 10, amount: 5 }), '本轮本机已观测：10 token');
 });
-function runtime(fetch) {
-  const storage = new Map(); const events = [];
+function runtime(fetch, initialMode) {
+  const storage = new Map(initialMode ? [['dshw-account-view', initialMode]] : []); const events = [];
   const context = { document: { documentElement: {dataset:{}}, readyState: 'loading', addEventListener() {}, querySelectorAll(){return []} }, window: { dispatchEvent(e) { events.push(e); } }, localStorage: { getItem(k) { return storage.get(k); }, setItem(k,v) { storage.set(k,v); } }, fetch, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } } };
   vm.runInNewContext(source, withI18n(context));
   return { api: context.window.WhaleAccountView, storage, events, window:context.window };
 }
 test('subscription completion and cancellation report tokens without an open card or API money',async()=>{
-  const r=runtime(async()=>({ok:true,json:async()=>({mode:'subscription'})}));
+  const r=runtime(async()=>({ok:true,json:async()=>({mode:'subscription'})}), 'api');
   const messages=[];r.window.whaleToast=message=>messages.push(message);
   r.api.notice({completionKind:'success',tokens:12,amount:100});assert.equal(messages.length,0);
   await r.api.setMode('subscription');
@@ -47,14 +47,14 @@ test('a rejected save preserves mode and does not emit false switch events', asy
   for (const fetch of [async () => ({ ok: false }), async () => ({ ok: true, json: async () => ({ mode: 'api' }) }), async () => { throw Error('offline'); }]) {
     const { api, storage, events } = runtime(fetch);
     assert.equal(await api.setMode('subscription'), false);
-    assert.equal(api.mode, 'api'); assert.equal(storage.size, 0); assert.equal(events.length, 0);
+    assert.equal(api.mode, 'subscription'); assert.equal(storage.size, 0); assert.equal(events.length, 0);
   }
 });
 test('successful switches persist display mode only after server acknowledgement', async () => {
   let resolve; let request;
   const { api, storage, events } = runtime((url, options) => { request = { url, options }; return new Promise(r => { resolve = r; }); });
   const pending = api.setMode('subscription');
-  assert.equal(api.mode, 'api'); assert.equal(storage.size, 0);
+  assert.equal(api.mode, 'subscription'); assert.equal(storage.size, 0);
   assert.equal(await api.setMode('api'), false);
   resolve({ ok: true, json: async () => ({ mode: 'subscription' }) });
   assert.equal(await pending, true); assert.equal(api.mode, 'subscription');

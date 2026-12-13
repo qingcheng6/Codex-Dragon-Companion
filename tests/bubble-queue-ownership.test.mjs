@@ -16,6 +16,7 @@ const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 function harness() {
   const renders = [], rendered = [], timers = new Map(); let clock = 1000, timer = 0;
   const box = {
+    window: {},
     Date: { now: () => clock }, Promise,
     setTimeout(fn, ms) { timers.set(++timer, { fn, ms }); return timer; }, clearTimeout(id) { timers.delete(id); },
     bubbleOn: true, bubbleBox: { classList: { add() {}, remove() {} } }, textBox: {},

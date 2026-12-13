@@ -50,15 +50,15 @@
         if(r){const key=JSON.stringify(r);if(!seen.has(key)){seen.add(key);result.push(r);}}
       }
     });
-    for(const el of document.querySelectorAll('.dshwv-pop,.dshwv-menu-btn,.dshwv-menu')){
+    for(const el of document.querySelectorAll('.dshwv-pop,.dshwv-menu-btn,.dshwv-menu,.whale-account-card')){
       if(!visible(el,true))continue;
       const animations=paintingAnimations(el);
-      if(el.matches('.dshwv-pop-open,.dshwv-menu-btn-visible,.dshwv-menu-open')||animations.length)add(el,true);
+      if(el.matches('.dshwv-pop-open,.dshwv-menu-btn-visible,.dshwv-menu-open,.whale-account-card')||animations.length)add(el,true);
       // Follow moving bounds for the actual finite animation lifetime. Paused
       // animations preserve their pixels without starting an endless RAF loop.
       if(animations.some(a=>a.pending||(a.playState==='running'&&a.playbackRate!==0)))animate=true;
     }
-    document.querySelectorAll('dialog[open],.whale-account-card,.dshwv-rolelist,.dshwv-audiolist,.dshwv-qedit,.dshwv-usagepanel,.dshwv-custmenu,.dshwv-tplhelp,.dshwv-fx-info,#toast:not([hidden])').forEach(e=>add(e));
+    document.querySelectorAll('dialog[open],.dshwv-rolelist,.dshwv-audiolist,.dshwv-qedit,.dshwv-usagepanel,.dshwv-custmenu,.dshwv-tplhelp,.dshwv-fx-info,#toast:not([hidden])').forEach(e=>add(e));
     // Modal backdrops are viewport-sized. Include their cards, not the backdrop.
     function card(el,depth=0){if(!visible(el))return;const r=el.getBoundingClientRect();if(depth<3&&r.width>=innerWidth*.95&&r.height>=innerHeight*.95){for(const child of el.children)card(child,depth+1);}else add(el);}
     document.querySelectorAll('[class*="mask"]').forEach(e=>{if(!e.closest('.dshwv-root'))card(e);});

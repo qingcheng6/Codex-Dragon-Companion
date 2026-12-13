@@ -90,7 +90,7 @@ test('IME composition protects every keyboard shortcut including module name con
 });
 
 test('opening bubble editor fetches current state and captures revision; save conflict keeps draft open', async () => {
-  const fresh=deferred(),context=vm.createContext({bubbleOpening:false,bubbleMask:{style:{display:'none'}},bubbleRevision:'old',loadBubbleCfg(){return fresh.promise;},assetFailure(){}});
+  const fresh=deferred(),context=vm.createContext({window:{},bubbleOpening:false,bubbleMask:{style:{display:'none'}},bubbleRevision:'old',loadBubbleCfg(){return fresh.promise;},assetFailure(){}});
   vm.runInContext(section('    function openBubbleEditor()', '    function buildBubbleEditor()'),context);
   let built=0;context.buildBubbleEditor=()=>built++;
   context.openBubbleEditor();assert.equal(built,0);

@@ -193,7 +193,10 @@ async function openWebLink(value, gestureRequired = true) {
 async function setHost(host) {
   if (!host || typeof host.hostAlive !== 'boolean') return;
   if (Number.isSafeInteger(host.serial)) { if (host.serial <= hostSequence) return; hostSequence = host.serial; }
+  const previousPrompt = lastHost?.prompt || '';
   hostHeartbeat = Date.now(); lastHost = host;
+  const prompt = host.prompt === 'approval' || host.prompt === 'question' ? host.prompt : '';
+  if (rendererReady && previousPrompt !== prompt && window && !window.isDestroyed()) window.webContents.send('whale-host-prompt', prompt);
   // Record the observed state before any lifecycle recovery can change it.
   if (usesWindowShape) { try { visibilityRecorder.sample(); } catch {} }
   if (host.monitorExit) { app.quit(); return; }
@@ -325,7 +328,7 @@ else {
       try { fs.rmSync(path.join(dataDir, 'desktop-error.json'), { force: true }); } catch {}
       clearTimeout(readyTimer); readyTimer = null;
       clearTimeout(recoveryTimer); recoveryTimer = null;
-      rendererReady = true; diagnose('ready'); window.webContents.send('whale-desktop-mode', desktopMode); visibility(); flushCommands(); invalidate(); sendCursor(true);
+      rendererReady = true; diagnose('ready'); window.webContents.send('whale-desktop-mode', desktopMode); window.webContents.send('whale-host-prompt', lastHost?.prompt || ''); visibility(); flushCommands(); invalidate(); sendCursor(true);
     });
     ipcMain.on('whale-interactive', (event, enabled) => {
       if (!acceptsWindowMessage(window,event,quitting) || (usesWindowShape && !windowShape) || typeof enabled !== 'boolean' || enabled === inputEnabled) return;

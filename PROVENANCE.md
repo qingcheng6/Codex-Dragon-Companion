@@ -1,3 +1,7 @@
+## Codex Dragon Companion v0.3.1
+
+[Codex Dragon Companion](https://github.com/qingcheng6/Codex-Dragon-Companion) 是从公开的 [GPT小龙娘 v0.3.0](https://github.com/Yang-huai406/GPT-Dragon-Girl) 延续的开源版本。它增加了明暗主题、简洁版 Codex 订阅气泡、逐项文字跑马灯和泡泡序列入口，沿用原有 MIT 许可与素材来源说明。下文的 v0.3.0 记录为前一版本的发布历史。v0.3.1 的下载与反馈入口见 [当前项目](https://github.com/qingcheng6/Codex-Dragon-Companion)。
+
 # 来源、开发沿革与许可
 
 当前产品为 **GPT小龙娘 / GPT Dragon Girl**，是支持中英双语、去除旧角色内置玩梗内容的余额插件产品线。正式版本为 **v0.3.0**，内部插件标识保留 `api-balance-whale`。

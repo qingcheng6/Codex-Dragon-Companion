@@ -1,5 +1,7 @@
 # Third-party notices
 
+- **Codex Dragon Companion v0.3.1** extends the public GPT Dragon Girl release with Codex subscription bubble styling. Upstream code and media credits are preserved below.
+
 - **GPT Dragon Girl / GPT小龙娘** is a bilingual balance plugin product line, maintained in [Yang-huai406/GPT-Dragon-Girl](https://github.com/Yang-huai406/GPT-Dragon-Girl). Its default content removes the predecessor's built-in character memes. This independent repository is owned and maintained by Yang-huai406; ownership of the upstream repository remains with MeteorNOX.
 
 - **GPT小龙娘 artwork and petpet animation**: supplied by the user for this product. The PNG derivatives and embedded fallback use that supplied artwork; the GIF retains the supplied animation. These assets are separate from the original upstream artwork and are not claimed as original work or sublicensed by the code's MIT license.
