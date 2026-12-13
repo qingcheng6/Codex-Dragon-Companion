@@ -12,4 +12,4 @@ process.stdout.write('Package dependency graph is complete.\n');
 
 const {loadCatalogs}=await import('../lib/i18n.cjs'); const catalogs=loadCatalogs(); if(!catalogs.en['widget.apiBalance']||!catalogs['zh-CN']['widget.apiBalance'])throw Error('Locale catalog missing');
 
-for (const name of ['../desktop/ui/api.js','../desktop/ui/theme.js','../desktop/WindowPrompt.cs','../desktop/ui/account-notices.js','../desktop/ui/usage-history.js','../runtime/account-notices.mjs','../runtime/money-precision.mjs']) if(!fs.existsSync(fileURLToPath(new URL(name,import.meta.url))))throw Error('Level7 dependency missing: '+name);
+for (const name of ['../desktop/ui/style-preview.js','../desktop/ui/module-style.js','../desktop/appearance-settings.cjs','../desktop/ui/api.js','../desktop/ui/theme.js','../desktop/WindowPrompt.cs','../desktop/ui/account-notices.js','../desktop/ui/usage-history.js','../runtime/account-notices.mjs','../runtime/money-precision.mjs']) if(!fs.existsSync(fileURLToPath(new URL(name,import.meta.url))))throw Error('Level7 dependency missing: '+name);

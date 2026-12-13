@@ -5,7 +5,7 @@ contact_links:
     about: GPT小龙娘中英文 README、安装、重启与回滚 / Bilingual README, installation, restart and rollback.
   - name: 验证范围 / Verification scope
     url: https://github.com/qingcheng6/Codex-Dragon-Companion/blob/main/RELEASE_NOTES.md
-    about: 当前 GPT v0.3.2 的检查与已知限制 / Checks and limitations of this GPT v0.3.2 build.
+    about: 当前 GPT v0.3.3 的检查与已知限制 / Checks and limitations of this GPT v0.3.3 build.
   - name: 安全漏洞 / Security vulnerability
     url: https://github.com/qingcheng6/Codex-Dragon-Companion/security/advisories/new
     about: 私密报告安全问题，请勿公开凭据 / Report privately; never disclose credentials.

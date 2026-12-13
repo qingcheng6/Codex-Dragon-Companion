@@ -1,3 +1,7 @@
+# Codex Dragon Companion v0.3.3
+
+- Add pinned style previews, shared text rendering, and a versioned appearance store.
+
 # Codex Dragon Companion v0.3.2
 
 - Preserve dashboard visibility while using nested menus.

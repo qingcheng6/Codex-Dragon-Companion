@@ -11,9 +11,11 @@
 - 支持浅色主题、简体中文与 English。泡泡系统可以编辑序列，并逐项设置字体、字号、纯色或跑马灯渐变。
 - 支持跟随 Codex 或独立显示，保留角色、音效、本地工坊与 API 模式。
 
+编辑文字或额度样式时，编辑器顶部固定显示预览。额度示例使用模拟数字，实际气泡继续显示本机快照。
+
 ## 下载和安装
 
-从 [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest) 下载 **Codex-Dragon-Companion-v0.3.2.zip** 及同名 **.sha256**，把 ZIP 完整解压到固定目录。带有 `-source.zip` 后缀的是含测试的源码包。
+从 [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest) 下载 **Codex-Dragon-Companion-v0.3.3.zip** 及同名 **.sha256**，把 ZIP 完整解压到固定目录。带有 `-source.zip` 后缀的是含测试的源码包。
 
 需要 Codex 桌面应用、**Node.js 24+（含 npm）**及首次下载 Electron 的网络。Windows 完整安装还需要支持 `codex plugin add` 的 Codex CLI。可用 `node -v`、`npm -v` 和 `codex plugin add --help` 检查。内部插件 ID 为 `api-balance-whale`，装过使用相同 ID 的小鲸鱼或 GPT小龙娘时，本安装会更新现有插件，已保存的设置优先于新默认值。
 
@@ -24,7 +26,7 @@
 3. 打开 Codex 并新建聊天，让应用加载技能与工具。挂件随 Codex 出现，也可从托盘显示或切换独立模式。默认显示快捷键为 **Ctrl+Alt+W**。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Codex-Dragon-Companion-v0.3.2.zip
+Get-FileHash -Algorithm SHA256 .\Codex-Dragon-Companion-v0.3.3.zip
 # 在解压后的 api-balance-whale 目录运行
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-package.ps1 -CheckOnly
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-package.ps1
@@ -34,7 +36,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-packag
 
 ### macOS
 
-1. 运行 `shasum -a 256 Codex-Dragon-Companion-v0.3.2.zip` 并比对校验文件，再完整解压。
+1. 运行 `shasum -a 256 Codex-Dragon-Companion-v0.3.3.zip` 并比对校验文件，再完整解压。
 2. 安装支持 `swift` 的 Xcode Command Line Tools。进入解压后的 `api-balance-whale` 目录，运行 `node scripts/install-macos.mjs`，也可打开 **安装 Mac 自动跟随.command**。
 3. 按系统提示在「系统设置 → 隐私与安全性 → 辅助功能」为说明中指定的应用授权，然后打开 Codex。详细授权、诊断和回滚步骤见 [macOS 安装文档](docs/MACOS.md)。
 
@@ -51,4 +53,4 @@ Mac 脚本安装桌面组件和 LaunchAgent。当前版本的 Mac 安装未做�
 
 挂件通过本地 IPC 工作。数据默认保存在 `~/.codex/whale-widget`。订阅余量来自本机快照。API 模式中的本机 token 和费用估算用于参考，正式账单以服务提供方为准。公开包只包含程序、公开素材、安装脚本和经过挑选的界面默认值。反馈时请使用脱敏截图，避免公开设置原件或运行目录。
 
-源码可用 Node.js 24+ 运行 `node --test tests/*.test.mjs`。用 Python 3.10+ 运行 `python scripts/build-release.py --release-tag v0.3.2` 生成发布包和校验文件。代码沿用 [MIT](LICENSE)，保留 [GPT小龙娘](https://github.com/Yang-huai406/GPT-Dragon-Girl) 与 [上游小鲸鱼](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) 的署名。图像、动图及音效的来源与许可范围见 [来源与许可](PROVENANCE.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
+源码可用 Node.js 24+ 运行 `node --test tests/*.test.mjs`。用 Python 3.10+ 运行 `python scripts/build-release.py --release-tag v0.3.3` 生成发布包和校验文件。代码沿用 [MIT](LICENSE)，保留 [GPT小龙娘](https://github.com/Yang-huai406/GPT-Dragon-Girl) 与 [上游小鲸鱼](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) 的署名。图像、动图及音效的来源与许可范围见 [来源与许可](PROVENANCE.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
