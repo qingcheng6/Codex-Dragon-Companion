@@ -1,10 +1,9 @@
-# v0.3.1 · Codex Dragon Companion
+# Codex Dragon Companion v0.3.2
 
-- Clean installs start in subscription mode with a dark theme and reset countdowns. The 5-hour heading and number use Candy. The weekly number uses Monochrome.
-- The compact bubble shows the 5-hour and weekly remaining quotas. Click the blank area to show a random line, then click the line to go back.
-- The bubble sequence editor includes a single Codex subscription quota module with four individually editable text styles. Theme and custom settings are saved locally.
-- Windows can display a reminder when Codex is waiting for approval or input. The widget leaves the approval decision to the user.
+- 主菜单位于额度气泡上方，操作子菜单时保留上一级菜单。
+- 订阅快照与历史扫描共用解析和合并规则。读取额度时可以使用已监听到的新快照。
+- 保留原有界面、快捷键、气泡序列、主题和用户设置。安装时沿用原插件 ID。
 
-Download the install ZIP and matching SHA-256 file from [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest). See the [installation guide](README.md) for Windows, macOS, and rollback instructions. The source archive includes tests. This release has not been tested on Mac hardware.
+下载 **Codex-Dragon-Companion-v0.3.2.zip** 和同名校验文件。完整解压后，Windows 用户双击 Install.cmd。详见 [中英文安装与回滚说明](https://github.com/qingcheng6/Codex-Dragon-Companion#readme)。
 
-Based on [GPT Dragon Girl](https://github.com/Yang-huai406/GPT-Dragon-Girl) and [DeepSeek Balance Whale Widget](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget). See [provenance](PROVENANCE.md) for credits and licensing.
+The dashboard stays above the quota bubble while nested menus remain open. Live and historical quota snapshots now use the same parser. Existing settings remain compatible. Windows tests use isolated fixtures. macOS has not been tested on hardware for this release.

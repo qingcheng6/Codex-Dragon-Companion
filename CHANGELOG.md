@@ -1,3 +1,9 @@
+# Codex Dragon Companion v0.3.2
+
+- Preserve dashboard visibility while using nested menus.
+- Share quota parsing, merge new observations with cached history and coalesce concurrent UI reads.
+- Document [settings ownership](docs/SETTINGS-MAP.md).
+
 # Codex Dragon Companion v0.3.1
 
 - Added dark and light appearance, compact 5-hour and weekly quota bubble, editable bubble sequences and independent text styling.

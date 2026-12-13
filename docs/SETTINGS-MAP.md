@@ -1,0 +1,14 @@
+# 设置与数据边界
+
+| 内容 | 写入入口 | 持久化与读取 |
+| --- | --- | --- |
+| 订阅或 API 模式 | account-view.js 调用 /api/display-mode | dispatcher.mjs 校验并保存 display-mode.json，前端缓存用于启动 |
+| 主题、语言、显示币种 | theme.js、i18n.js、money.js | 渲染进程 localStorage，ui-state.json 用于恢复 |
+| 额度倒计时、动效、模块样式、经典序列开关 | account-view.js | 保留 dshw-quota-* 和 dshw-bubble-presentation 键 |
+| 气泡内容、图片与角色 | whale-widget.js 的编辑器 | widget-host.mjs 校验保存，气泡使用版本冲突检查 |
+| 手感与音效偏好 | preferences-v3.js | dshw-v3-feedback，音频资源由宿主管理 |
+| API 连接 | client.js 调用 /api/config | config.mjs 校验，凭据用环境变量名引用 |
+
+维护时区分恢复副本与原始设置。升级保留现有键和文件，避免让旧版回滚时丢失偏好。仪表盘移动原有菜单控件并保留事件处理器，角色和气泡编辑器仍依赖原挂件脚本。
+
+额度气泡、仪表盘和用量窗口通过 api.js 合并并发读取。会话监听和历史回填共用 quota.mjs。监听线程只发送归一化的额度窗口，历史统计缓存与最新额度分开管理。每次读取重新判定过期状态，登录边界变化时清空内存中的额度。金额账本沿用独立的计量路径。

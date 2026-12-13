@@ -8,11 +8,11 @@ A clean install uses the dark theme and subscription quota view. The 5-hour head
 
 ## Installation
 
-Download **Codex-Dragon-Companion-v0.3.1.zip** and its **.sha256** file from [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest). Verify the ZIP checksum and extract the entire archive to a permanent folder. Install Node.js 24+ with npm and the Codex desktop app. Initial setup needs network access to download Electron. The Windows installer also needs a Codex CLI that supports `codex plugin add`.
+Download **Codex-Dragon-Companion-v0.3.2.zip** and its **.sha256** file from [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest). Verify the ZIP checksum and extract the entire archive to a permanent folder. Install Node.js 24+ with npm and the Codex desktop app. Initial setup needs network access to download Electron. The Windows installer also needs a Codex CLI that supports `codex plugin add`.
 
-**Windows.** Verify with `Get-FileHash -Algorithm SHA256 .\Codex-Dragon-Companion-v0.3.1.zip`. Open the extracted `api-balance-whale` folder and run **Install.cmd**. For a preflight check, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-package.ps1 -CheckOnly` there first. Open Codex and start a new chat after installing. Use the tray icon or **Ctrl+Alt+W** to show the pet. Run **Rollback.cmd** to undo this installation using its local receipt.
+**Windows.** Verify with `Get-FileHash -Algorithm SHA256 .\Codex-Dragon-Companion-v0.3.2.zip`. Open the extracted `api-balance-whale` folder and run **Install.cmd**. For a preflight check, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-package.ps1 -CheckOnly` there first. Open Codex and start a new chat after installing. Use the tray icon or **Ctrl+Alt+W** to show the pet. Run **Rollback.cmd** to undo this installation using its local receipt.
 
-**macOS.** Verify with `shasum -a 256 Codex-Dragon-Companion-v0.3.1.zip`. Install Xcode Command Line Tools, then run `node scripts/install-macos.mjs` from the extracted folder. Follow the accessibility permission, verification, and rollback steps in the [macOS guide](docs/MACOS.md). This release has not been tested on Mac hardware. The macOS installer sets up the desktop component and LaunchAgent.
+**macOS.** Verify with `shasum -a 256 Codex-Dragon-Companion-v0.3.2.zip`. Install Xcode Command Line Tools, then run `node scripts/install-macos.mjs` from the extracted folder. Follow the accessibility permission, verification, and rollback steps in the [macOS guide](docs/MACOS.md). This release has not been tested on Mac hardware. The macOS installer sets up the desktop component and LaunchAgent.
 
 The plugin ID is `api-balance-whale`. Installation updates previous versions using that ID. Saved preferences take precedence over these defaults.
 
@@ -22,4 +22,4 @@ Quota values come from local Codex snapshots. If a snapshot is missing, open Cod
 
 Data is stored under `~/.codex/whale-widget` by default. Published packages contain application files and selected interface defaults. Keep live account data and diagnostics private when reporting an issue. Check status with `node scripts/control.mjs status`.
 
-Run `node --test tests/*.test.mjs` with Node.js 24+. Run `python scripts/build-release.py --release-tag v0.3.1` with Python 3.10+ to build the release archives and checksums. Code is [MIT licensed](LICENSE). See [provenance](PROVENANCE.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for credit and media licensing.
+Run `node --test tests/*.test.mjs` with Node.js 24+. Run `python scripts/build-release.py --release-tag v0.3.2` with Python 3.10+ to build the release archives and checksums. Code is [MIT licensed](LICENSE). See [provenance](PROVENANCE.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for credit and media licensing.
