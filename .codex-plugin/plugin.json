@@ -1,6 +1,6 @@
 {
   "name": "api-balance-whale",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "跟随 Codex 窗口的 GPT小龙娘桌面挂件，显示 5 小时和每周订阅额度，也可切换到 API 余额。",
   "author": {
     "name": "Yang-huai406",

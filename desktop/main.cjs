@@ -75,6 +75,8 @@ function reportVisibility() {
   catch { return { saved: false }; }
 }
 const uiStore = new UiStateStore(stateFile);
+// Finish first-run migration even if the user makes no changes.
+void uiStore.flush().catch(() => { /* A dirty snapshot retries at shutdown. */ });
 const values = () => uiStore.get();
 const storeValues = input => { const before = values()['dshw-locale']; uiStore.set(input); if (before !== values()['dshw-locale']) { updateTray(); if (window && !window.isDestroyed()) window.setTitle(tt('product')); } };
 let gpuStatus = null, inputEnabled = false, keyboardFocus = false, testCursor = null, lastCursor = '', presents = 0;

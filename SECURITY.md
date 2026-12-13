@@ -2,7 +2,7 @@
 
 ## 支持范围
 
-本仓库为 **GPT小龙娘 / GPT Dragon Girl** 独立产品线，当前版本为 **v0.3.3**，内部插件 ID 为 `api-balance-whale`。项目发布于 [Codex Dragon Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)。原版的验证范围见 [v0.3.0 验证说明](docs/VERIFICATION-GPT-0.3.0.md)，不将前身的 Windows 或 macOS 测试当作本产品的实机验收。
+本仓库为 **GPT小龙娘 / GPT Dragon Girl** 独立产品线，当前版本为 **v0.3.4**，内部插件 ID 为 `api-balance-whale`。项目发布于 [Codex Dragon Companion](https://github.com/qingcheng6/Codex-Dragon-Companion)。原版的验证范围见 [v0.3.0 验证说明](docs/VERIFICATION-GPT-0.3.0.md)，不将前身的 Windows 或 macOS 测试当作本产品的实机验收。
 
 上游为 [MeteorNOX/DeepSeek-Balance-Whale-Widget](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget)。涉及 GPT小龙娘的漏洞请向本仓库私密报告；如也影响上游，请在报告中说明。macOS 平台实现及 [1llysviel 的 PR #128](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/pull/128) 署名保留。
 
@@ -51,7 +51,7 @@
 
 ## English
 
-This policy covers **Codex Dragon Companion v0.3.3**, available in [qingcheng6/Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion). Its internal plugin ID is `api-balance-whale`. Upstream credits and platform implementations are preserved; upstream test results do not establish native-device acceptance for this build.
+This policy covers **Codex Dragon Companion v0.3.4**, available in [qingcheng6/Codex-Dragon-Companion](https://github.com/qingcheng6/Codex-Dragon-Companion). Its internal plugin ID is `api-balance-whale`. Upstream credits and platform implementations are preserved; upstream test results do not establish native-device acceptance for this build.
 
 Please use [private vulnerability reporting](https://github.com/qingcheng6/Codex-Dragon-Companion/security/advisories/new), not public issues, for security details. Include the affected version, operating system, minimal reproduction and impact. If private reporting is temporarily unavailable, an issue may request a private contact channel without disclosing the vulnerability. Git commit noreply addresses are not support mailboxes.
 

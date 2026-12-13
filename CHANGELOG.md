@@ -1,3 +1,7 @@
+# Codex Dragon Companion v0.3.4
+
+- Verify Windows startup with a read-only process query when IPC access is restricted. Flush migrated appearance settings on startup.
+
 # Codex Dragon Companion v0.3.3
 
 - Add pinned style previews, shared text rendering, and a versioned appearance store.

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { bridgeRequest } from '../runtime/bridge.mjs';
 import path from 'node:path';
 import { VERSION, ROOT, DATA_HOME, readJson } from '../runtime/paths.mjs';
@@ -13,7 +14,11 @@ function freshDesktopStatus() {
   if (!runtime.instanceId || runtime.instanceId !== status.instanceId || !status.ready ||
       runtime.version !== VERSION || VERSION !== expectedBuild || !(age >= 0 && age < 15000) ||
       !Number.isSafeInteger(runtime.pid) || runtime.pid <= 0) return false;
-  try { process.kill(runtime.pid, 0); return true; } catch { return false; }
+  const powershell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const check = spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command',
+    'Get-Process -ErrorAction Stop -Id ' + runtime.pid + ' | Select-Object -ExpandProperty ProcessName'
+  ], { windowsHide:true, timeout:3000, encoding:'utf8' });
+  return check.status === 0 && check.stdout.trim().toLowerCase() === 'electron';
 }
 // Cold native compilation and Electron startup can exceed eight seconds on
 // a busy Windows host; keep a bounded readiness wait.
