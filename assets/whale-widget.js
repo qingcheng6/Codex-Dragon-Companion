@@ -10597,7 +10597,7 @@
     }
     function onDocPointerDown(e) {
       if (e.target && e.target.closest) {
-        if (e.target.closest('.dshwv-fx-info')) return;
+        if (e.target.closest('.dshwv-fx-info,dialog[open],[class*="mask"],.dshwv-rgbmenu,.dshwv-tplhelp,.dshwv-slotlist')) return;
         if (e.target.closest('.dshwv-pop') || e.target.closest('.dshwv-menu-btn')) return;
         if (e.target.closest('.dshwv-rolelist') || e.target.closest('.dshwv-audiolist') || e.target.closest('.dshwv-cropmask') || e.target.closest('.dshwv-confirmmask') || e.target.closest('.dshwv-audiomask') || e.target.closest('.dshwv-snapmask') || e.target.closest('.dshwv-bubmask') || e.target.closest('.dshwv-qedit') || e.target.closest('.dshwv-usagepanel') || e.target.closest('.dshwv-usage-mask') || e.target.closest('.dshwv-resmask') || e.target.closest('.dshwv-custmenu') || e.target.closest('.dshwv-custbtn')) return;
         if (e.target.closest('.dshwv-rolebtn') || e.target.closest('.dshwv-audiobtn') || e.target.closest('.dshwv-roleimport') || e.target.closest('.dshwv-audioimport')) return;
@@ -10668,7 +10668,7 @@
     }
     function onDocClickStopper(e) {
       if (e.target && e.target.closest) {
-        if (e.target.closest('.dshwv-fx-info')) return;
+        if (e.target.closest('.dshwv-fx-info,dialog[open],[class*="mask"],.dshwv-rgbmenu,.dshwv-tplhelp,.dshwv-slotlist')) return;
         if (e.target.closest('.dshwv-pop') || e.target.closest('.dshwv-menu,.whale-account-card') || e.target.closest('.dshwv-menu-btn') || e.target.closest('.dshwv-rolelist') || e.target.closest('.dshwv-cropmask') || e.target.closest('.dshwv-confirmmask') || e.target.closest('.dshwv-audiolist') || e.target.closest('.dshwv-audiomask') || e.target.closest('.dshwv-snapmask') || e.target.closest('.dshwv-bubmask') || e.target.closest('.dshwv-qedit') || e.target.closest('.dshwv-usagepanel') || e.target.closest('.dshwv-usage-mask') || e.target.closest('.dshwv-resmask') || e.target.closest('.dshwv-custmenu') || e.target.closest('.dshwv-custbtn')) return;
       }
       if (!isWhaleHit(e)) return;

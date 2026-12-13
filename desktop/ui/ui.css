@@ -249,7 +249,8 @@ html[data-quota-reset-format="exact"] .whale-quota-countdown { display:none; }
   --whale-quota-bubble:#f5effb;
   --whale-outline-base:color-mix(in srgb, var(--gpt-focus) 69%, var(--whale-quota-bubble));
   --whale-outline-light:var(--gpt-accent);
-  position:fixed; z-index:2147483646;
+  /* Pet controls (9999), dashboard (10000) and its popovers stay above the bubble. */
+  position:fixed; z-index:9998;
   width:min(292px, calc(100vw - 16px), calc((100vh - 16px) * 1.14)); aspect-ratio:776 / 680;
   color:var(--gpt-ink); font:12px/1.35 system-ui; pointer-events:auto;
 }
@@ -392,7 +393,7 @@ html[data-quota-motion="off"] .whale-quota-embedded .whale-module-rgb { animatio
   background:var(--gpt-soft); color:var(--gpt-ink); cursor:pointer;
 }
 .whale-quota-module-styles button:hover { border-color:var(--gpt-focus); }
-html.desktop .dshwv-qedit[data-quota-style] { z-index:2147483647!important; }
+html.desktop .dshwv-qedit[data-quota-style] { z-index:28000; }
 html.desktop .dshwv-custom-font { flex:1 1 110px; min-width:0; }
 html.desktop .whale-settings-page .whale-quota-style-menu button { flex:1 1 auto; }
 @container (max-width:172px) {

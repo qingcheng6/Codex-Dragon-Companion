@@ -58,7 +58,7 @@
       // animations preserve their pixels without starting an endless RAF loop.
       if(animations.some(a=>a.pending||(a.playState==='running'&&a.playbackRate!==0)))animate=true;
     }
-    document.querySelectorAll('dialog[open],.dshwv-rolelist,.dshwv-audiolist,.dshwv-qedit,.dshwv-usagepanel,.dshwv-custmenu,.dshwv-tplhelp,.dshwv-fx-info,#toast:not([hidden])').forEach(e=>add(e));
+    document.querySelectorAll('dialog[open],.dshwv-rolelist,.dshwv-audiolist,.dshwv-qedit,.dshwv-usagepanel,.dshwv-custmenu,.dshwv-rgbmenu.dshwv-rgbopen,.dshwv-tplhelp,.dshwv-fx-info,#toast:not([hidden])').forEach(e=>add(e));
     // Modal backdrops are viewport-sized. Include their cards, not the backdrop.
     function card(el,depth=0){if(!visible(el))return;const r=el.getBoundingClientRect();if(depth<3&&r.width>=innerWidth*.95&&r.height>=innerHeight*.95){for(const child of el.children)card(child,depth+1);}else add(el);}
     document.querySelectorAll('[class*="mask"]').forEach(e=>{if(!e.closest('.dshwv-root'))card(e);});
