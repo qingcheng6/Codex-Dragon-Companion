@@ -63,7 +63,7 @@
   let moduleStyles = {};
   try { moduleStyles = JSON.parse(localStorage.getItem(styleKey)) || {}; } catch {}
   let prompt = '', restoreQuotaAfterPrompt = false;
-  let advanceSequence = null, dismissSequence = null, quotaRequest = null;
+  let advanceSequence = null, dismissSequence = null;
   try { const saved = localStorage.getItem(key); if (validMode(saved)) mode = saved; } catch {}
   function text(parent, tag, value) { const el = document.createElement(tag); if (value !== '' && value != null) B(el, 'textContent', typeof value === 'function' ? value : () => value); parent.append(el); return el; }
   function quotaDeadline(value) {
@@ -272,15 +272,9 @@
     dismissSequence = null;
     close();
   }
-  function fetchQuotaWindows() {
-    if (!quotaRequest) {
-      quotaRequest = fetch('/api/insights', { cache: 'no-store' }).then(async response => {
-        if (!response.ok) throw Error(T('subscriptionUnavailable'));
-        const data = await response.json();
-        return data.subscription?.windows ?? [];
-      }).finally(() => { quotaRequest = null; });
-    }
-    return quotaRequest;
+  async function fetchQuotaWindows() {
+    const data = await window.WhaleApi.insights();
+    return data.subscription?.windows ?? [];
   }
   function mountQuotaModule(container) {
     renderQuotaBubble(container, [], 'quotaBubbleLoading');

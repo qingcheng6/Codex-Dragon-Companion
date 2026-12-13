@@ -1,3 +1,4 @@
+import { quotaSnapshot } from './quota.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
@@ -11,9 +12,9 @@ const relevant = /"(?:session_meta|token_count|turn_context|task_started|task_co
 const timestamp = value => typeof value === 'number' ? (value < 1e12 ? value * 1000 : value) : Date.parse(value);
 
 export class SessionParser {
-  constructor({ id, defaultModel = '', onStart = () => {}, onEnd = () => {}, onUpdate = () => {}, recoverIds = [] }) {
+  constructor({ id, defaultModel = '', onStart = () => {}, onEnd = () => {}, onUpdate = () => {}, onQuota = () => {}, recoverIds = [] }) {
     this.id = id; this.model = ['__proto__', 'prototype', 'constructor'].includes(defaultModel) ? '' : defaultModel;
-    this.onStart = onStart; this.onEnd = onEnd; this.onUpdate = onUpdate;
+    this.onStart = onStart; this.onEnd = onEnd; this.onUpdate = onUpdate; this.onQuota = onQuota;
     this.total = null; this.active = null; this.priming = false;
     this.identity = null; this.skipHistory = 0; this.completed = new Set();
     this.recentEnds = new Map();
@@ -53,6 +54,13 @@ export class SessionParser {
       return;
     }
     if (d.type !== 'event_msg') return;
+    if (p.type === 'token_count' && !this.priming) {
+      const at = Date.parse(d.timestamp);
+      if (!this.identity?.forked || at >= this.identity.createdAt) {
+        const windows = quotaSnapshot(p, at, Date.now());
+        if (windows.length) this.onQuota(windows);
+      }
+    }
     const turnId = p.turn_id || p.turnId;
     if (['error', 'stream_error'].includes(p.type)) {
       // stream_error can be a reconnect diagnostic. A turn-level error is
@@ -145,13 +153,13 @@ function sessionFiles(root, recoverIds = []) {
 
 // Synchronous scanning is confined to the worker or isolated replay tests.
 export class SessionReader {
-  constructor({ root, defaultModel = '', onStart = () => {}, onEnd = () => {}, onUpdate = () => {}, discoverMs = 3000, recoverIds = [] }) {
-    Object.assign(this, { root, defaultModel, onStart, onEnd, onUpdate, discoverMs, recoverIds });
+  constructor({ root, defaultModel = '', onStart = () => {}, onEnd = () => {}, onUpdate = () => {}, onQuota = () => {}, discoverMs = 3000, recoverIds = [] }) {
+    Object.assign(this, { root, defaultModel, onStart, onEnd, onUpdate, onQuota, discoverMs, recoverIds });
     this.files = new Map(); this.lastDiscovery = 0; this.error = '';
   }
   add(info, initial) {
     const parser = new SessionParser({ id: path.basename(info.file, '.jsonl'), defaultModel: this.defaultModel,
-      onStart: this.onStart, onEnd: this.onEnd, onUpdate: this.onUpdate, recoverIds: this.recoverIds });
+      onStart: this.onStart, onEnd: this.onEnd, onUpdate: this.onUpdate, onQuota: this.onQuota, recoverIds: this.recoverIds });
     const fd = fs.openSync(info.file, 'r');
     try {
       const head = Buffer.alloc(Math.min(info.size, 1024 * 1024));
@@ -212,8 +220,8 @@ export class SessionReader {
 }
 
 export class SessionMonitor {
-  constructor(service, { intervalMs = 750, discoverMs = 3000 } = {}) {
-    Object.assign(this, { service, intervalMs, discoverMs });
+  constructor(service, { intervalMs = 750, discoverMs = 3000, onQuota = () => {} } = {}) {
+    Object.assign(this, { service, intervalMs, discoverMs, onQuota });
     this.pending = new Set(); this.snapshot = { watching: 0, error: '', initializing: true }; this.stopped = false;
   }
   start() {
@@ -228,6 +236,7 @@ export class SessionMonitor {
     } });
     this.worker.on('message', message => {
       if (this.stopped) return;
+      if (message.windows?.length) this.onQuota(message.windows);
       if (message.status) this.snapshot = { ...message.status, initializing: false };
       for (const item of message.events || []) {
         if (item.type === 'start') this.service.beginTurn(item.meta);

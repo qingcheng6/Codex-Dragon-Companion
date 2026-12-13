@@ -70,8 +70,14 @@
     async function refresh(manual=false){
       const own=++generation,mode=account.mode;refreshButton.disabled=true;
       try{
-        const response=await fetch(mode==='subscription'?'/api/insights':'/dsh-whale/balance.json'+(manual?'?refresh=1':''),{cache:'no-store'});
-        if(!response.ok)throw Error(T('refreshFailed'));const data=await response.json();
+        let data;
+        if (mode === 'subscription') {
+          data = await window.WhaleApi.insights();
+        } else {
+          const response = await fetch('/dsh-whale/balance.json' + (manual ? '?refresh=1' : ''), { cache:'no-store' });
+          if (!response.ok) throw Error(T('refreshFailed'));
+          data = await response.json();
+        }
         if(own!==generation||account.mode!==mode)return;
         if(mode==='subscription')insights=data;else balance=data;render();
       }catch{if(own===generation){if(mode==='api')balance={ok:false};else insights=null;render();}}

@@ -24,7 +24,7 @@
     async function load() {
       const own = ++generation; refresh.disabled = true; content.replaceChildren(); text(content, 'p', () => (T('loading')));
       try {
-        const response = await fetch('/api/insights', { cache: 'no-store' }); if (!response.ok) throw Error(T('quotaUnavailable')); const data = await response.json();
+        const data = await window.WhaleApi.insights().catch(() => { throw Error(T('quotaUnavailable')); });
         if (own !== generation || !dialog.isConnected) return; content.replaceChildren(); const sub = data.subscription || {};
         if(window.WhaleAccountView?.mode!=='subscription') {
           const p=data.pricing||{};

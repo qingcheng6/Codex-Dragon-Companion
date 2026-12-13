@@ -1,3 +1,4 @@
+import { mergeQuotaWindows } from './quota.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,9 +17,24 @@ export function createInsightsService(config) {
       monitored,subscribed,auth.auth_mode||'',authChangedAt,authSize])).digest('hex');
     return {c,monitored,subscribed,authChangedAt,key};
   }
+  let recent = [];
+  function selectAccount(key) {
+    if (key === lastKey) return;
+    cache = null;
+    recent = [];
+    lastKey = key;
+  }
+  function observe(windows) {
+    if (closed) return;
+    const { key, monitored, subscribed, authChangedAt } = view();
+    selectAccount(key);
+    if (!monitored || !subscribed) return;
+    const eligible = windows.filter(w => w.observedAt >= authChangedAt);
+    recent = mergeQuotaWindows(recent, eligible, Date.now());
+  }
   async function get() {
     const now=Date.now(), {c,monitored,subscribed,authChangedAt,key}=view(), pricing=pricingSchedule(c,now);
-    if(lastKey!==key){cache=null;lastKey=key;}
+    selectAccount(key);
     if(!monitored || closed)return {ok:true,pricing,subscription:{available:false,windows:[],reason:'本机会话观测已关闭'},tokens:null};
     if(!cache || now-cache.at>30000){
       if(!pending || pending.key!==key) {
@@ -39,11 +55,11 @@ export function createInsightsService(config) {
       cache={at:now,data};
     }
     const data=cache?.data||{},at=Date.now();
-    const windows=subscribed ? (data.windows||[]).filter(w=>Number.isFinite(w.observedAt) && w.observedAt>=authChangedAt)
-      .map(w=>({...w,stale:at-w.observedAt>15*60000 || !Number.isFinite(w.resetsAt) || w.resetsAt<=at})) : [];
+    const history = (data.windows || []).filter(w => Number.isFinite(w.observedAt) && w.observedAt >= authChangedAt);
+    const windows = subscribed ? mergeQuotaWindows(history, recent, at) : [];
     const observedAt=windows.length ? Math.max(...windows.map(w=>w.observedAt)) : null;
     return {ok:true,pricing,tokens:data.tokens||null,subscription:{available:windows.length>0,windows,observedAt,
       reason:!subscribed?'当前连接不是可识别的 ChatGPT 订阅登录':windows.length?'来自本机会话的官方额度快照；不能换算为固定 token 配额':'尚未观测到订阅额度快照，请在订阅登录下使用 Codex 后刷新'},error:data.error||null};
   }
-  return {get,close(){closed=true;void worker?.terminate();worker=null;cache=null;}};
+  return {get,observe,close(){closed=true;void worker?.terminate();worker=null;cache=null;}};
 }

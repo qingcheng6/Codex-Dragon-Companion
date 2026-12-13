@@ -17,6 +17,13 @@ import { importWorkshop, exportWorkshop } from '../lib/workshop.mjs';
 
 export const UI_ORIGIN = 'whale://widget';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.gif': 'image/gif', '.mp3': 'audio/mpeg' };
+const uiRoot = path.join(ROOT, 'desktop', 'ui');
+const uiFiles = new Map([['/', 'widget.html']]);
+for (const entry of fs.readdirSync(uiRoot, { withFileTypes: true })) {
+  if (entry.isFile() && /^[a-z0-9-]+\.(js|css|html)$/.test(entry.name)) {
+    uiFiles.set('/' + entry.name, entry.name);
+  }
+}
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const jsonResult = (status, payload) => ({ status, headers: { 'content-type': 'application/json; charset=utf-8' }, body: Buffer.from(JSON.stringify(payload)) });
 
@@ -31,7 +38,7 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
   const displayMode = () => readJson(displayModeFile, {}).mode === 'api' ? 'api' : 'subscription';
   const routes = new Map(), effects = [];
   createWidgetHost(dataDir).apply({ whale, webServer: { register: r => { routes.set(r.path, r.handler); return () => routes.delete(r.path); }, tapIndex: () => () => {} }, effect: f => effects.push(f()) });
-  const watcher = monitor ? new SessionMonitor(whale) : null;
+  const watcher = monitor ? new SessionMonitor(whale, { onQuota: insights.observe }) : null;
   watcher?.start();
   const timer = autoRefresh ? setInterval(() => { if (displayMode() === 'api') whale.getBalance().catch(() => {}); }, 60000) : null;
   timer?.unref();
@@ -112,13 +119,8 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
       if (url.pathname === '/api/show' && method === 'POST') { onShow(); return jsonResult(200, { ok: true, desktop: 'shown' }); }
       if (url.pathname === '/api/stop' && method === 'POST') { setTimeout(onStop, 100); return jsonResult(200, { ok: true }); }
       if (url.pathname === '/i18n-catalogs.js' && ['GET','HEAD'].includes(method)) return { status: 200, headers: { 'content-type': MIME['.js'] }, body: method === 'HEAD' ? Buffer.alloc(0) : Buffer.from('window.WhaleI18nCatalogs=' + JSON.stringify(catalogs).replace(/</g, '\\u003c') + ';') };
-      const uiFiles = { '/i18n.js': 'i18n.js', '/bubble-layout.js':'bubble-layout.js', '/gpt-fallback.js': 'gpt-fallback.js', '/': 'widget.html', '/widget.html': 'widget.html', '/client.js': 'client.js', '/ui.css': 'ui.css', '/render.js': 'render.js', '/input.js': 'input.js', '/alpha-worker.js': 'alpha-worker.js', '/money.js': 'money.js', '/media-guard.js': 'media-guard.js', '/turn-notice.js': 'turn-notice.js', '/gesture.js':'gesture.js', '/audio-engine.js':'audio-engine.js', '/preferences-v3.js':'preferences-v3.js', '/insights.js':'insights.js', '/workshop.js':'workshop.js', '/usage-history.js':'usage-history.js', '/account-notices.js':'account-notices.js' };
-      uiFiles['/account-view.js']='account-view.js';
-      uiFiles['/theme.js']='theme.js';
-      uiFiles['/shape.js']='shape.js';
-      uiFiles['/dashboard.js']='dashboard.js';
       let file;
-      if (Object.hasOwn(uiFiles, url.pathname)) file = path.join(ROOT, 'desktop', 'ui', uiFiles[url.pathname]);
+      if (uiFiles.has(url.pathname)) file = path.join(uiRoot, uiFiles.get(url.pathname));
       else if (url.pathname.startsWith('/assets/')) {
         const name = decodeURIComponent(url.pathname.slice(8));
         if (!/^[A-Za-z0-9_.-]+$/.test(name) || !MIME[path.extname(name)]) return jsonResult(404, { ok: false });
@@ -142,7 +144,10 @@ export function createDispatcher({ dataDir = DATA_HOME, service = null, monitor 
         req.on('error', reject); res.on('error', reject);
         Promise.resolve(handler(req, res)).catch(reject);
       });
-    } catch { return jsonResult(400, { ok: false, error: '操作失败，请检查设置或导入文件' }); }
+    } catch (error) {
+      const code = error instanceof SyntaxError ? 'INVALID_JSON' : 'REQUEST_FAILED';
+      return jsonResult(400, { ok: false, code, error: '操作失败，请检查设置或导入文件' });
+    }
   }
   function close() {
     if (closeJob) return closeJob;

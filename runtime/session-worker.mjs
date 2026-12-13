@@ -1,15 +1,19 @@
+import { mergeQuotaWindows } from './quota.mjs';
 import { parentPort, workerData } from 'node:worker_threads';
 import { SessionReader } from './session-monitor.mjs';
 
 let enabled = workerData.enabled !== false, initial = true, events = [], rootEnds = [];
+let windows = [];
 let recoveryReported = false;
 const reader = new SessionReader({ ...workerData,
+  onQuota: incoming => { windows = mergeQuotaWindows(windows, incoming, Date.now()); },
   onStart: meta => events.push({ type: 'start', meta }),
   onEnd: meta => events.push({ type: 'end', meta }),
   onUpdate: meta => events.push({ type: 'update', meta }),
 });
 function tick() {
   events = [];
+  windows = [];
   if (enabled) { reader.tick(initial); initial = false; }
   // Child records precede root endings discovered in the same scan, so the
   // final estimate can include each child's independently recorded usage.
@@ -21,7 +25,7 @@ function tick() {
   const status = reader.status();
   const recoveryComplete = enabled && !initial && !status.error && !status.catchingUp && !recoveryReported;
   if (recoveryComplete) recoveryReported = true;
-  parentPort.postMessage({ status, recoveryComplete, events: status.catchingUp ? rest : [...rest, ...rootEnds] });
+  parentPort.postMessage({ windows, status, recoveryComplete, events: status.catchingUp ? rest : [...rest, ...rootEnds] });
   if (!status.catchingUp) rootEnds = [];
   else if (enabled) setImmediate(tick);
 }
