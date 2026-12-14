@@ -173,7 +173,7 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     await ev("document.querySelector('.dshwv-usage-close').click();document.querySelector('[data-page=overview]').click()"); await delay(300);
     await ev("document.querySelector('[data-page=settings]').click();document.querySelectorAll('.whale-menu-group').forEach(g=>g.open=true)");
     const settingsInventory=await ev("document.querySelector('.whale-settings-page').textContent");
-    for(const label of ['角色','大小','音效','音量','自定义泡泡','消耗提示','任务结束','币种','刷新汇率','吸附与翻转','资源管理','API 设置','音效与手感','进入桌面','跟随 Codex','本地创意工坊'])assert.ok(settingsInventory.includes(label),'retained settings: '+label);
+    for(const label of ['角色','大小','音效','音量','泡泡系统','消耗提示','任务结束','币种','刷新汇率','吸附与翻转','资源管理','API 设置','音效与手感','进入桌面','跟随 Codex','本地创意工坊'])assert.ok(settingsInventory.includes(label),'retained settings: '+label);
     assert.equal(await ev("document.querySelector('.whale-settings-page').hidden"),false);
     fs.writeFileSync(path.join(output,'dashboard-settings.png'),(await window.webContents.capturePage()).toPNG());
     await ev("document.querySelector('[data-page=usage]').click();document.querySelector('[data-mode=subscription]').click()");

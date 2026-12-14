@@ -37,3 +37,28 @@ test('historical account selection reaches service and scopes have a read-only e
  assert.equal((await request('/dsh-whale/usage-records.json?scope=synthetic-scope')).data.requestedScope,'synthetic-scope');
  assert.notEqual((await request('/api/usage-scopes','POST')).status,200);
 });
+
+test('bubble style and sequence share one revision, restore after reload and reject stale edits',async t=>{
+  const request=setup(t);
+  const url='/api/v1/bubbles/style';
+  const {data}=await request(url);
+  const payload={expectedRevision:data.revision,items:[{kind:'custom',modules:[{type:'codex-quota'},{type:'random',lines:[{t:'One'},{t:'One'}]}]}],
+    presentation:'classic',lib:[],styles:{schemaVersion:1,master:{rgb:'mint'},modules:{'quota.5h.label':{inherit:false,style:{size:23}}}}};
+  const first=await request(url,'PUT',payload);
+  assert.equal(first.status,200);
+  const saved=(await request(url)).data;
+  assert.equal(saved.styles.master.rgb,'mint');
+  assert.equal(saved.styles.modules['quota.5h.label'].style.size,23);
+  assert.equal(saved.config.presentation,'classic');
+  const lines=saved.config.items[0].modules[1].lines;
+  assert.notEqual(lines[0].uid,lines[1].uid);
+  lines[0].t='New';
+  saved.styles.modules[lines[0].uid]={inherit:false,style:{bold:true}};
+  const second=await request(url,'PUT',{...saved.config,styles:saved.styles,expectedRevision:saved.revision});
+  assert.equal(second.status,200);
+  assert.equal(second.data.config.items[0].modules[1].lines[0].uid,lines[0].uid);
+  assert.equal(second.data.styles.modules[lines[0].uid].style.bold,true);
+  assert.equal((await request(url,'PUT',payload)).status,409);
+  assert.equal((await request(url,'PUT',{...payload,styles:{schemaVersion:2}})).status,400);
+  assert.equal((await request(url)).data.revision,second.data.revision);
+});

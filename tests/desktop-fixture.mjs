@@ -121,7 +121,7 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     point = await hitPoint(); move(point.x, point.y); await delay(120); await clickSelector('.dshwv-menu-btn');
     await wait("document.querySelector('.dshwv-menu').checkVisibility({opacityProperty:true})", 'menu open');
     const menu = await ev("document.querySelector('.dshwv-menu').innerText");
-    for (const label of ['角色', '音效', '自定义泡泡', '资源管理', 'API 设置']) assert.ok(menu.includes(label), label);
+    for (const label of ['角色', '音效', '泡泡系统', '资源管理', 'API 设置']) assert.ok(menu.includes(label), label);
     assert.doesNotMatch(menu, /峰谷|高峰|倒计时/); checks.push('clickable menu retains original management controls');
     const settings = await ev("(() => {const b=[...document.querySelectorAll('.dshwv-menu button')].find(e=>e.textContent.trim()==='API 设置');const r=b.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()");
     await clickAt(settings); await wait("document.querySelector('#settings-dialog').open", 'API dialog');
@@ -130,18 +130,17 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     point = await hitPoint(); move(point.x, point.y); await delay(150);
     if (!(await ev("document.querySelector('.dshwv-menu').checkVisibility({opacityProperty:true})"))) await clickSelector('.dshwv-menu-btn');
     const buttonByText = async (text, scope = 'document') => clickAt(await ev(`(() => {const scope=${scope};const b=[...scope.querySelectorAll('button, .dshwv-bubchip')].find(e=>e.textContent.trim()===${JSON.stringify(text)}&&e.checkVisibility({opacityProperty:true}));if(!b)throw new Error('missing visible control: '+${JSON.stringify(text)});const r=b.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};})()`));
-    await buttonByText('自定义泡泡');
+    await clickSelector('.whale-quota-style-menu summary');
+    await buttonByText('编辑内容');
     await wait("[...document.querySelectorAll('.dshwv-bubmask')].some(e=>e.checkVisibility({opacityProperty:true}))", 'bubble editor');
-    await buttonByText('首次点击 · 编辑内容');
     const currentMask = "[...document.querySelectorAll('.dshwv-bubmask')].filter(e=>e.checkVisibility({opacityProperty:true})).at(-1)";
     const editor = await ev(`(${currentMask}).innerText`);
-    assert.match(editor, /可选模块/); assert.doesNotMatch(editor, /峰谷|时段倒计时|高峰/);
+    assert.match(editor, /模块库/); assert.doesNotMatch(editor, /峰谷|时段倒计时|高峰/);
     const dismissFixtureConfirm = async () => {
       const visibleConfirm = "[...document.querySelectorAll('.dshwv-confirmmask')].filter(e=>e.checkVisibility({opacityProperty:true})).at(-1)";
       if (await ev(`!!(${visibleConfirm})`)) await buttonByText('确定', visibleConfirm);
     };
-    await buttonByText('取消', currentMask); await dismissFixtureConfirm();
-    await buttonByText('取消', currentMask); await dismissFixtureConfirm();
+    await clickSelector('.wb-header button'); await dismissFixtureConfirm();
     checks.push('bubble module editor works with retired options removed');
     point = await hitPoint(); move(point.x,point.y); await delay(100);
     if (!(await ev("document.querySelector('.dshwv-menu').checkVisibility({opacityProperty:true})"))) await clickSelector('.dshwv-menu-btn');

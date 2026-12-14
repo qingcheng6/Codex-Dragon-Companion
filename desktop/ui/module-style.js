@@ -10,7 +10,19 @@
   }
   const schemes = new Set(['macaron','candy','rouge','bamboo','aurora','deepsea','sunset',
     'forest','champagne','lavender','mint','lava','galaxy','ink','indigo']);
-  function blockOf(m, rowContent) {
+  let saved = {master:{}, modules:{}};
+  function resolve(uid, base = {}, styles = saved) {
+    const entry = styles.modules[uid];
+    return { ...base, ...(entry?.inherit === false ? entry.style : styles.master) };
+  }
+  function blockOf(m, rowContent, styles = saved) {
+    if (m.uid) m = resolve(m.uid, m, styles);
+    if (rowContent.line?.uid) {
+      const line = rowContent.line;
+      const override = styles.modules[line.uid];
+      m = { ...m, ...line, ...(override?.inherit === false ? override.style : {}) };
+      rowContent = { ...rowContent, line:null };
+    }
     var line = rowContent ? rowContent.line : null;
     var fSize = m.size;
     var fColor = m.color;
@@ -39,6 +51,7 @@
     var needBg = !!(effBgRgb || effBg);
     var row = document.createElement('div');
     row.className = 'dshwv-trow';
+    if (m.uid) row.dataset.moduleUid = m.uid;
     row.dataset.bubbleModule = m.type || 'text';
     var tx = row;
     if (needBg) {
@@ -88,5 +101,5 @@
       bg: needBg
     };
   }
-  window.WhaleModuleStyle = Object.freeze({ blockOf, bubbleModuleFontU });
+  window.WhaleModuleStyle = Object.freeze({ resolve, setStyles(value) { saved = value; }, blockOf, bubbleModuleFontU });
 })();

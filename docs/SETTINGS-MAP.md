@@ -4,8 +4,10 @@
 | --- | --- | --- |
 | 订阅或 API 模式 | account-view.js 调用 /api/display-mode | dispatcher.mjs 校验并保存 display-mode.json，前端缓存用于启动 |
 | 主题、语言、显示币种 | theme.js、i18n.js、money.js | 渲染进程 localStorage，ui-state.json 用于恢复 |
-| 额度倒计时、动效、模块样式、经典序列开关 | account-view.js | 保留 dshw-quota-* 和 dshw-bubble-presentation 键 |
-| 气泡内容、图片与角色 | whale-widget.js 的编辑器 | widget-host.mjs 校验保存，气泡使用版本冲突检查 |
+| 额度倒计时与动效 | account-view.js | dshw-quota-reset-format、dshw-quota-motion |
+| 模块样式、点击序列、展示方式 | bubble-editor.js → WhaleApi.bubbles | GET / PUT /api/v1/bubbles/style，按 expectedRevision 一次写入 .dshw-bubble.json |
+| 样式兼容 | runtime/bubble-style.mjs | styles.schemaVersion 为 1，styles.master 与 styles.modules[uid] 分开。旧 dshw-quota-module-styles 仅迁移读取，dshw-bubble-presentation 作为旧版回退 |
+| 图片与角色 | whale-widget.js 的编辑器 | widget-host.mjs 校验保存，气泡使用版本冲突检查 |
 | 手感与音效偏好 | preferences-v3.js | dshw-v3-feedback，音频资源由宿主管理 |
 | API 连接 | client.js 调用 /api/config | config.mjs 校验，凭据用环境变量名引用 |
 

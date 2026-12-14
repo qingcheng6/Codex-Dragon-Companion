@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createBrowserHarness } from './browser-harness.mjs';
-const output=path.resolve(process.argv[2]);
-const h=await createBrowserHarness(output);
+const output=path.resolve(process.argv[2] || path.join(import.meta.dirname,'../qa-output/i18n'));
+const h=await createBrowserHarness(output,{apiMode:true});
 const checks=[];
 try {
   const p=h.page;

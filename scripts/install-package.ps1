@@ -28,6 +28,12 @@ if (Test-Path -LiteralPath $target) {
     if ($previousManifest.name -cne 'api-balance-whale') { throw 'Destination belongs to another plugin.' }
     $previousVersion = $previousManifest.version
 }
+# Check desktop prerequisites before stopping the previous task or replacing code.
+$savedWhaleHome = $env:WHALE_HOME
+try {
+    $env:WHALE_HOME = $DataDir
+    Invoke-WhaleCommand $node @((Join-Path $Source 'scripts\install-desktop.mjs'),'--check-only')
+} finally { $env:WHALE_HOME = $savedWhaleHome }
 if ($CheckOnly) { @{ ok=$true; version=$manifest.version; destination=$target; data=$DataDir; codexCli=$cli; marketplace=$marketplaceInfo.marketplaceName; previousVersion=$previousVersion } | ConvertTo-Json; return }
 $backupRoot = Get-WhaleFullPath (Join-Path $env:LOCALAPPDATA ('CodexWhale\backups\' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)))
 Assert-WhalePlainPath $backupRoot

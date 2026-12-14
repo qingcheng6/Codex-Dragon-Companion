@@ -22,6 +22,9 @@ class UiStateStore {
       if (!Object.hasOwn(schema, key) || schema[key](value)) accepted[key] = value;
       else if (Object.hasOwn(this.value, key)) accepted[key] = this.value[key];
     }
+    const legacy = 'dshw-quota-module-styles';
+    if (this.value[legacy]) accepted[legacy] = this.value[legacy];
+    else delete accepted[legacy];
     const encoded = JSON.stringify(accepted);
     if (encoded === this.encoded) return;
     this.value = accepted; this.encoded = encoded; this.dirty = true;

@@ -90,21 +90,28 @@ test('IME composition protects every keyboard shortcut including module name con
 });
 
 test('opening bubble editor fetches current state and captures revision; save conflict keeps draft open', async () => {
-  const fresh=deferred(),context=vm.createContext({window:{},bubbleOpening:false,bubbleMask:{style:{display:'none'}},bubbleRevision:'old',loadBubbleCfg(){return fresh.promise;},assetFailure(){}});
-  vm.runInContext(section('    function openBubbleEditor()', '    function buildBubbleEditor()'),context);
-  let built=0;context.buildBubbleEditor=()=>built++;
-  context.openBubbleEditor();assert.equal(built,0);
-  context.bubbleRevision='new';fresh.resolve();await Promise.resolve();assert.equal(context.bubbleEditorRevision,'new');assert.equal(built,1);
-  let sent,closed=false,failed=false;
-  Object.assign(context,{BUBBLE_URL:'/bubble',fetch:async (_url,opts)=>{sent=JSON.parse(opts.body);return {json:async()=>({ok:false,error:'changed elsewhere'})};},requireSaved(data){if(!data.ok)throw new Error(data.error);},assetFailure(){failed=true;}});
-  vm.runInContext(section('    function saveBubbleCfg(', '    function bubbleRowKeyOf('),context);
-  context.saveBubbleCfg({expectedRevision:context.bubbleEditorRevision,items:[]},ok=>{if(ok!==false)closed=true;});
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(sent.expectedRevision,'new');assert.equal(failed,true);assert.equal(closed,false);
+  const fresh=deferred();
+  let opened;
+  const context=vm.createContext({window:{},bubbleOpening:false,bubbleMask:{style:{display:'none'}},
+    closeMenu(){},hideBubble(){},structuredClone,loadBubbleCfg(){return fresh.promise;},
+    bubbleDefaultQueue(){},bubblePreviewInto(){},bubbleRowContentOf(){},assetFailure(error){throw error;},
+    WhaleBubbleEditor:{open(mask,draft,adapter){opened={draft,adapter};}},
+    WhaleApi:{async bubbles(){throw Error('BUBBLE_CONFLICT');}}});
+  vm.runInContext(section('    async function openBubbleEditor()', '    function buildBubbleEditor()'),context);
+  const pending=context.openBubbleEditor();
+  assert.equal(opened,undefined);
+  const config={items:[],lib:[]};
+  fresh.resolve({config,revision:'new',styles:{master:{}}});
+  await pending;
+  assert.equal(opened.draft.expectedRevision,'new');
+  opened.draft.items.push({kind:'custom'});
+  await assert.rejects(opened.adapter.save(opened.draft),/BUBBLE_CONFLICT/);
+  assert.equal(opened.draft.items.length,1);
+  assert.equal(config.items.length,0);
 });
 
 test('late startup bubble read cannot restore a library deleted in a newer editor read', async () => {
-  const requests=[],context=vm.createContext({bubbleCfgReadSeq:0,BUBBLE_URL:'/bubble',
+  const requests=[],context=vm.createContext({bubbleCfgReadSeq:0,window:{},WhaleModuleStyle:{setStyles(){}},WhaleApi:{bubbles(){return context.fetch().then(r=>r.json());}},
     fetch(){const d=deferred();requests.push(d);return d.promise;},requireSaved(data){assert.equal(data.ok,true);},applyBubbleCfgSeq(){}});
   vm.runInContext(section('    function loadBubbleCfg()', '    function saveBubbleCfg('),context);
   const old=context.loadBubbleCfg(),fresh=context.loadBubbleCfg();
@@ -114,7 +121,7 @@ test('late startup bubble read cannot restore a library deleted in a newer edito
 });
 
 test('missing saved bubble config is a successful default load, not a startup error', async () => {
-  const context=vm.createContext({bubbleCfgReadSeq:0,BUBBLE_URL:'/bubble',
+  const context=vm.createContext({bubbleCfgReadSeq:0,window:{},WhaleModuleStyle:{setStyles(){}},WhaleApi:{bubbles(){return context.fetch().then(r=>r.json());}},
     fetch:async()=>({json:async()=>({ok:true,revision:'empty',config:null})}),
     requireSaved(data){assert.equal(data.ok,true);},bubbleDefaultQueue(){return [{kind:'normal'}];},applyBubbleCfgSeq(){}});
   vm.runInContext(section('    function loadBubbleCfg()', '    function saveBubbleCfg('),context);

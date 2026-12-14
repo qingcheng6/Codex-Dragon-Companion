@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createBrowserHarness } from './browser-harness.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const output = path.resolve(process.argv[2] || path.join(root, '../../qa/click'));
+const output = path.resolve(process.argv[2] || path.join(root, 'qa-output/click'));
 const report = { ok: false, scope: 'Headless Edge renderer input and Alpha geometry only; no native window, OS mouse injection or installed plugin.',
   configuration: 'Fixture-only bubbles disabled to isolate repeated character press handling from balloon buttons covering its upper edge; sound disabled by fixture.', scenarios: [] };
 let harness;

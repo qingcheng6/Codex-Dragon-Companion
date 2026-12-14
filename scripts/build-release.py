@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--release-tag', help='Public release tag; omitted for local candidate builds')
 parser.add_argument('--output', type=Path, default=ROOT / 'dist')
-parser.add_argument('--artifact-base', default='Codex-Dragon-Companion-v0.3.4', help='Archive basename without extension')
-parser.add_argument('--display-version', default='GPT小龙娘 v0.3.4', help='Human-readable package version')
+parser.add_argument('--artifact-base', default='Codex-Dragon-Companion-v0.4.0', help='Archive basename without extension')
+parser.add_argument('--display-version', default='GPT小龙娘 v0.4.0', help='Human-readable package version')
 args = parser.parse_args()
 assert re.fullmatch(r'[\w().+\-]+', args.artifact_base), 'Unsafe archive basename'
 output = args.output.resolve()
@@ -105,6 +105,8 @@ def sanitize(name, data):
         removed.append({'path': name, 'removedMetadata': sorted(set(kinds))})
     return data
 
+local_notes = {'架构诊断与重构建议.md', 'v0.3.4-下一步-泡泡编辑工作台.md'}
+root_files.add('AGENTS.md')
 files = {}
 for file in sorted(ROOT.rglob('*')):
     if not file.is_file():
@@ -116,7 +118,7 @@ for file in sorted(ROOT.rglob('*')):
     # The vendored parser's dist folder is a required runtime dependency.
     if any(p in blocked - {'dist'} or p.startswith(('qa-', 'private-backup')) for p in rel.parts):
         continue
-    if rel.parts[0] == 'dist' or name.startswith('docs/images/'):
+    if name in local_notes or rel.parts[0] == 'dist' or name.startswith('docs/images/'):
         continue
     assert not file.is_symlink(), 'Unexpected symlink: ' + name
     assert rel.parts[0] in allowed or name in root_files or len(rel.parts) == 1 and file.suffix in {'.cmd', '.command'}, 'Unexpected file: ' + name
@@ -170,7 +172,7 @@ def archive(name, selected):
     (output / (name + '.sha256')).write_text(digest + '  ' + name + '\n', encoding='utf-8')
     return {'name': name, 'sha256': digest, 'bytes': destination.stat().st_size, 'files': len(selected)}
 
-artifacts = [archive(args.artifact_base + '.zip', {p: d for p, d in files.items() if not p.startswith(('.github/', 'tests/'))}),
+artifacts = [archive(args.artifact_base + '.zip', {p: d for p, d in files.items() if p != 'AGENTS.md' and not p.startswith(('.github/', 'tests/'))}),
              archive(args.artifact_base + '-source.zip', files)]
 report = {'displayVersion': args.display_version, 'internalVersion': manifest['version'], 'status': 'release-build' if args.release_tag else 'local-distribution-package',
           'lineEndings': 'LF for source and Mac launchers; CRLF for Windows .cmd and .ps1',

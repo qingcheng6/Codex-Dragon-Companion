@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createBrowserHarness } from './browser-harness.mjs';
-const output = path.resolve(process.argv[2] || '../../qa/panels');
+const output = path.resolve(process.argv[2] || path.join(import.meta.dirname, '../qa-output/panels'));
 const harness = await createBrowserHarness(output);
 const { page } = harness;
 const checks = [];

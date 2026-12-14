@@ -16,7 +16,7 @@ const schema = {
   'dshw-bubble-presentation': oneOf('classic', 'quota'),
   'dshw-quota-motion': oneOf('on', 'off'),
   'dshw-quota-reset-format': oneOf('countdown', 'exact', 'both'),
-  'dshw-quota-module-styles': jsonObject,
+  'dshw-quota-module-styles': jsonObject, // Deprecated, retained only for migration and rollback.
   'dshw-v3-feedback': jsonObject
 };
 
@@ -51,6 +51,9 @@ class AppearanceSettings {
   async save(snapshot) {
     if (this.readOnly) return;
     const values = appearance(snapshot);
+    const legacy = 'dshw-quota-module-styles';
+    if (this.values[legacy]) values[legacy] = this.values[legacy];
+    else delete values[legacy];
     const encoded = JSON.stringify(values);
     if (this.encoded === encoded || (!this.encoded && !Object.keys(values).length)) return;
     const temp = this.file + '.' + process.pid + '.tmp';

@@ -4,6 +4,25 @@ import { spawnSync } from 'node:child_process';
 import { DATA_HOME } from '../runtime/paths.mjs';
 
 const runtimeDir = path.join(DATA_HOME, 'desktop-runtime');
+const electronVersion = '44.3.0';
+const checkOnly = process.argv.includes('--check-only');
+function canReuseWindowsRuntime() {
+  if (process.platform !== 'win32') return false;
+  const dir = path.join(runtimeDir, 'node_modules', 'electron');
+  const read = name => fs.readFileSync(path.join(dir, name),'utf8').trim();
+  try {
+    return JSON.parse(read('package.json')).version === electronVersion &&
+      read('path.txt') === 'electron.exe' && read('dist/version') === electronVersion &&
+      ['electron.exe','resources.pak','icudtl.dat','v8_context_snapshot.bin'].every(name => {
+        const stat = fs.statSync(path.join(dir,'dist',name));
+        return stat.isFile() && stat.size > 0;
+      });
+  } catch { return false; }
+}
+if (canReuseWindowsRuntime()) {
+  if (!checkOnly) process.stdout.write('Reusing installed Electron ' + electronVersion + '\n');
+  process.exit(0);
+}
 const candidates = [];
 if (process.platform === 'darwin') {
   for (const npmLink of ['/opt/homebrew/bin/npm', '/usr/local/bin/npm']) {
@@ -39,8 +58,9 @@ if (process.platform === 'win32') {
 }
 const npm = candidates.find(file => fs.existsSync(file));
 if (!npm) { process.stderr.write('请先安装包含 npm 的 Node.js 24 或更新版本。\n'); process.exit(1); }
+if (checkOnly) process.exit(0);
 fs.mkdirSync(runtimeDir, { recursive: true });
-let result = spawnSync(process.execPath, [npm, '--prefix', runtimeDir, '--cache', path.join(DATA_HOME, 'npm-cache'), 'install', '--no-audit', '--no-fund', '--ignore-scripts', '--save-exact', 'electron@44.3.0'], { stdio: 'inherit', windowsHide: true });
+let result = spawnSync(process.execPath, [npm, '--prefix', runtimeDir, '--cache', path.join(DATA_HOME, 'npm-cache'), 'install', '--no-audit', '--no-fund', '--ignore-scripts', '--save-exact', 'electron@' + electronVersion], { stdio: 'inherit', windowsHide: true });
 if (result.status !== 0) process.exit(result.status || 1);
 result = spawnSync(process.execPath, [path.join(runtimeDir, 'node_modules', 'electron', 'install.js')], { stdio: 'inherit', windowsHide: true });
 if (result.status !== 0) process.exit(result.status || 1);

@@ -5,8 +5,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createBrowserHarness } from './browser-harness.mjs';
 
-const output = path.resolve(process.argv[2] || process.env.WHALE_BROWSER_OUTPUT || '../../qa/account');
-const harness = await createBrowserHarness(output, { viewport: { width: 1100, height: 850 } });
+const output = path.resolve(process.argv[2] || process.env.WHALE_BROWSER_OUTPUT || path.join(import.meta.dirname, '../qa-output/account'));
+const harness = await createBrowserHarness(output, { apiMode:true, viewport: { width: 1100, height: 850 } });
 const { page, dispatcher, errors } = harness;
 const service = dispatcher.whale;
 const checks = [], requests = [], geometry = [], commits = [];

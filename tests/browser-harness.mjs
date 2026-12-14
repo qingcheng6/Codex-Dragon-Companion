@@ -10,6 +10,7 @@ export async function createBrowserHarness(output, options = {}) {
   output = path.resolve(output); fs.mkdirSync(output, { recursive: true });
   const dataDir = fs.mkdtempSync(path.join(output, 'data-'));
   const fixture = await makeFixture(dataDir);
+  if (options.apiMode) fs.writeFileSync(path.join(dataDir,'display-mode.json'),JSON.stringify({mode:'api'}));
   const dispatcher = createDispatcher({ dataDir, ...fixture });
   const server = http.createServer(async (req,res) => {
     try {

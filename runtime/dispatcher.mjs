@@ -1,3 +1,4 @@
+import { bubbleStyles, assignIds } from './bubble-style.mjs';
 import { createRequire } from 'node:module';
 import { localizeResponse } from '../lib/i18n-response.mjs';
 const { UiStateStore } = createRequire(import.meta.url)('../desktop/ui-state-store.cjs');
@@ -57,7 +58,7 @@ export function createDispatcher({ dataDir = DATA_HOME, uiStore, service = null,
 
   async function dispatch(route, { method = 'GET', body = null, headers = {} } = {}) {
     const result = await run(route, { method, body, headers });
-    if ((result.headers?.['content-type'] || result.headers?.['Content-Type'] || '').includes('application/json')) {
+    if (route !== '/api/v1/bubbles/style' && (result.headers?.['content-type'] || result.headers?.['Content-Type'] || '').includes('application/json')) {
       try { const locale = headers['x-whale-locale'] || savedLocale(stateFile); result.body = Buffer.from(JSON.stringify(localizeResponse(JSON.parse(result.body.toString('utf8')), locale, catalogs))); } catch {}
     }
     result.headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': CSP, ...result.headers };
@@ -72,6 +73,26 @@ export function createDispatcher({ dataDir = DATA_HOME, uiStore, service = null,
       const bytes = body == null ? Buffer.alloc(0) : Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
       if (bytes.length > 32 * 1024 * 1024) return jsonResult(413, { ok: false, error: '导入文件过大' });
       const parsed = () => JSON.parse(bytes.toString('utf8') || '{}');
+      if (url.pathname === '/api/v1/bubbles/style') {
+        const fail = (status,code) => jsonResult(status,{ok:false,code,message:code,hint:'Reopen the editor and retry'});
+        if (!['GET','PUT'].includes(method)) return fail(405,'METHOD_NOT_ALLOWED');
+        const legacy = state.get()['dshw-quota-module-styles'];
+        try {
+          const input = method === 'PUT' ? parsed() : null;
+          if (method === 'PUT') {
+            if (!input?.expectedRevision || !Array.isArray(input.items) || !Array.isArray(input.lib) || !input.styles)
+              return fail(400,'INVALID_BUBBLE');
+            input.styles = bubbleStyles(input.styles);
+            assignIds(input.items, input.styles);
+          }
+          const response = await run('/dsh-whale/bubble.json', { method, body:input, headers });
+          if (response.status !== 200) return fail(response.status,response.status === 409 ? 'BUBBLE_CONFLICT' : 'BUBBLE_FAILED');
+          const data = JSON.parse(response.body);
+          const styles = bubbleStyles(data.config?.styles,legacy);
+          if (data.config) assignIds(data.config.items, styles, data.config.styles ? null : legacy);
+          return jsonResult(200,{...data,styles});
+        } catch { return fail(400,'INVALID_BUBBLE'); }
+      }
       if (url.pathname === '/api/display-mode') {
         if (method === 'GET') return jsonResult(200, {ok:true,mode:displayMode()});
         if (method !== 'POST') return jsonResult(405, {ok:false});

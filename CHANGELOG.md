@@ -1,3 +1,9 @@
+# Codex Dragon Companion v0.4.0
+
+- Replace overlapping bubble editors with a single studio, a live preview, and a draft shared by sequence and style controls.
+- Migrate legacy quota styles to stable module IDs. Support master inheritance and separate reset text styles.
+- Label sample data, dim stale snapshots and preserve unchanged GIF nodes while editing.
+
 # Codex Dragon Companion v0.3.4
 
 - Verify Windows startup with a read-only process query when IPC access is restricted. Flush migrated appearance settings on startup.

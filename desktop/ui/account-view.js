@@ -36,32 +36,29 @@
   let mode = 'subscription', card = null, content = null, root = null, generation = 0, switching = false;
   let modeButtons = [], status = null, modeRevision = 0;
   let phraseSource = () => [], previousPhrase = null, styleEditor = null;
-  const styleKey = 'dshw-quota-module-styles';
   const presentationKey = 'dshw-bubble-presentation';
   let classicQueue = false;
   try { classicQueue = localStorage.getItem(presentationKey) === 'classic'; } catch {}
   const defaultModuleStyles = {
-    "five-hours-label": {
+    "quota.5h.label": {
       "size": 50,
       "bold": true,
       "rgb": "candy",
       "color": ""
     },
-    "five-hours": {
+    "quota.5h.value": {
       "size": 46,
       "bold": true,
       "rgb": "candy",
       "color": ""
     },
-    "week": {
+    "quota.week.value": {
       "size": 30,
       "bold": true,
       "rgb": "ink",
       "color": ""
     }
   };
-  let moduleStyles = {};
-  try { moduleStyles = JSON.parse(localStorage.getItem(styleKey)) || {}; } catch {}
   let prompt = '', restoreQuotaAfterPrompt = false;
   let advanceSequence = null, dismissSequence = null;
   try { const saved = localStorage.getItem(key); if (validMode(saved)) mode = saved; } catch {}
@@ -87,8 +84,8 @@
   }
   const quotaDurations = [300, 10080];
   const quotaBubbleFields = {
-    300: { period:'five-hours', title:'quotaBubbleFiveHoursRemaining', titleStyle:'quotaStyleFiveHoursTitle', titleSize:12, percentStyle:'quotaStyleFiveHoursPercent', percentSize:46 },
-    10080: { period:'week', title:'quotaBubbleWeekRemaining', titleStyle:'quotaStyleWeekTitle', titleSize:10, percentStyle:'quotaStyleWeekPercent', percentSize:30 }
+    300: { period:'five-hours', title:'quotaBubbleFiveHoursRemaining', titleSize:12, percentSize:46 },
+    10080: { period:'week', title:'quotaBubbleWeekRemaining', titleSize:10, percentSize:30 }
   };
   function addQuotaReset(parent, item, compact = false) {
     const deadline = quotaDeadline(item?.resetsAt);
@@ -147,17 +144,27 @@
       }
     }
   }
-  function applyModuleStyle(el) {
+  function applyModuleStyle(el, styles) {
     const base = el.quotaBaseStyle || {};
-    const saved = moduleStyles[el.dataset.quotaStyleKey] || {};
-    const style = { ...base, ...defaultModuleStyles[el.dataset.quotaStyleKey], ...saved };
-    if (el.quotaText) B(el, 'textContent', () => typeof style.text === 'string' ? style.text : el.quotaText());
+    const uid = el.dataset.moduleUid;
+    const style = WhaleModuleStyle.resolve(uid, { ...base, ...defaultModuleStyles[el.quotaDefaultUid] }, styles);
+    const signature = JSON.stringify(style);
+    if (el.appliedStyle === signature) return;
+    el.appliedStyle = signature;
     el.style.fontFamily = style.fontFamily || '';
     el.style.fontWeight = style.bold === undefined ? '' : style.bold ? '870' : '500';
     el.style.fontStyle = style.italic ? 'italic' : '';
     el.style.textDecoration = style.ul ? 'underline' : '';
     const size = number(style.size);
-    el.style.fontSize = size && size !== el.quotaDefaultSize ? 'min(' + Math.min(size, 50) + 'px, var(--whale-module-limit, 23cqi))' : '';
+    // Keep the original maximum-size heading but let every slider step affect it.
+    const sized = size && size !== el.quotaDefaultSize;
+    el.style.fontSize = sized ? 'min(' + Math.min(size, 50) + 'px, var(--whale-module-limit, 23cqi))' : '';
+    if (sized && el.classList.contains('whale-quota-summary-label') && size > el.quotaDefaultSize) {
+      const ratio = (size - el.quotaDefaultSize) / (50 - el.quotaDefaultSize);
+      const cqi = el.quotaDefaultSize === 12 ? 5.7 + 1.3 * ratio : 4.9 + 1.1 * ratio;
+      el.style.fontSize = cqi + 'cqi';
+    }
+    if (el.classList.contains('whale-quota-reset')) el.style.color = style.color || '';
     const solid = style.color && CSS.supports('color', style.color) ? style.color : '';
     el.style.setProperty('--whale-module-solid', solid);
     const gradient = style.rgb && styleEditor?.gradient(style.rgb);
@@ -170,74 +177,18 @@
     paint.style.background = background && background !== 'none' ? background : style.bg && CSS.supports('color', style.bg) ? style.bg : '';
     paint.classList.toggle('whale-module-painted', !!paint.style.background);
   }
-  function attachModuleStyle(el, key, defaultSize, label, base = {}, getText = null) {
-    el.dataset.quotaStyleKey = key;
+  function attachModuleStyle(el, uid, defaultSize, base = {}, styles) {
+    el.dataset.moduleUid = uid;
+    el.quotaDefaultUid = uid.replace(/^[^.]+\./, 'quota.');
     el.quotaDefaultSize = defaultSize;
     el.quotaBaseStyle = base;
-    el.quotaText = getText;
     el.addEventListener('contextmenu', event => {
-      if (!styleEditor) return;
       event.preventDefault(); event.stopPropagation();
-      editModuleStyle(key, el, defaultSize, label, base, getText);
+      window.WhaleBubbleEditor.select(uid);
     });
-    applyModuleStyle(el);
+    applyModuleStyle(el, styles);
   }
-  function renderStylePreview(stage, phrase) {
-    stage.classList.add('whale-preview-quota');
-    if (phrase) {
-      const view = text(stage, 'div', '');
-      view.className = 'whale-quota-phrase';
-      const paint = text(view, 'span', '');
-      paint.className = 'whale-module-paint';
-      const line = text(paint, 'strong', phrase.getText);
-      line.className = 'whale-quota-phrase-text';
-      attachModuleStyle(line, phrase.key, 22, 'quotaStylePhrase', phrase.base, phrase.getText);
-      return;
-    }
-    const now = Date.now();
-    renderQuotaBubble(stage, [
-      { windowDurationMins:300, usedPercent:54, resetsAt:now + 15 * 60000 },
-      { windowDurationMins:10080, usedPercent:64, resetsAt:now + 2 * 86400000 }
-    ]);
-  }
-  function editModuleStyle(key, anchor, defaultSize, label, base = {}, getText = null) {
-    if (!styleEditor) return;
-    const inherited = { ...base };
-    delete inherited.text;
-    const originalText = getText?.();
-    const draft = { size:defaultSize, bold:true, ...inherited, ...defaultModuleStyles[key], ...moduleStyles[key], type:"quota" };
-    if (getText) draft.text = moduleStyles[key]?.text ?? originalText;
-    const apply = (value) => {
-      const next = { ...moduleStyles };
-      if (value) {
-        const style = { ...value }; delete style.type;
-        if (!getText || style.text === originalText || !style.text?.trim()) delete style.text;
-        next[key] = style;
-      } else delete next[key];
-      try { localStorage.setItem(styleKey, JSON.stringify(next)); } catch { window.whaleToast?.(T('storageFailed')); return; }
-      moduleStyles = next;
-      for (const el of document.querySelectorAll('[data-quota-style-key]')) {
-        if (el.dataset.quotaStyleKey === key) applyModuleStyle(el);
-      }
-    };
-    styleEditor.open(draft, { anchor, title:T(label), resetLabel:T("quotaModuleReset"),
-      preview:stage => renderStylePreview(stage, getText ? { key, base, getText } : null),
-      allowText:!!getText, onChange:apply, onReset:() => apply(null) });
-  }
-  function appendQuotaStyleControls(container) {
-    for (const duration of quotaDurations) {
-      const field = quotaBubbleFields[duration];
-      for (const [key, size, label] of [
-        [field.period + '-label', field.titleSize, field.titleStyle],
-        [field.period, field.percentSize, field.percentStyle]
-      ]) {
-        const button = text(container, 'button', () => T(label)); button.type = 'button';
-        button.dataset.quotaStyleControl = key;
-        button.onclick = () => editModuleStyle(key, button, size, label);
-      }
-    }
-  }
-  function renderQuotaBubble(container, windows = [], fallback = 'quotaBubbleUnavailable') {
+  function renderQuotaBubble(container, windows = [], fallback = 'quotaBubbleUnavailable', uid = 'quota', styles) {
     const resetDisplays = new Map();
     for (const previous of container.querySelectorAll('.whale-quota-summary-row')) {
       const display = previous.querySelector('[data-quota-display]')?.dataset.quotaDisplay;
@@ -257,21 +208,24 @@
       titlePaint.className = 'whale-module-paint whale-quota-summary-heading';
       const title = text(titlePaint, 'strong', () => T(field.title));
       title.className = 'whale-quota-summary-label';
-      attachModuleStyle(title, period + '-label', field.titleSize, field.titleStyle);
+      const prefix = uid + (duration === 300 ? '.5h.' : '.week.');
+      attachModuleStyle(title, prefix + 'label', field.titleSize, {}, styles);
       const paint = text(row, 'span', ''); paint.className = 'whale-module-paint';
       const value = text(paint, 'strong', () => remaining === null ? '—' : T('quotaPercent', { value: percent(remaining) }));
       if (remaining !== null && percent(remaining).length >= 4) value.dataset.longValue = 'true';
       value.className = 'whale-quota-summary-value';
       if (remaining !== null) value.classList.add('whale-quota-summary-known');
-      attachModuleStyle(value, period, field.percentSize, field.percentStyle);
+      attachModuleStyle(value, prefix + 'value', field.percentSize, {}, styles);
       const timing = text(row, 'div', ''); timing.className = 'whale-quota-summary-timing';
       if (addQuotaReset(timing, item, true)) {
+        attachModuleStyle(timing.querySelector('button'), prefix + 'reset', 10, {}, styles);
         const display = resetDisplays.get(period);
         if (display) timing.querySelector('button').dataset.quotaDisplay = display;
       } else if (remaining === null) {
         text(timing, 'small', () => T(fallback)).className = 'whale-quota-summary-status';
       }
-      if (item?.stale) {
+      if (item?.stale || item?.freshness === 'stale') {
+        row.dataset.stale = 'true';
         const stale = text(timing, 'span', () => T('quotaStaleShort'));
         stale.className = 'whale-quota-summary-stale';
         B(stale, 'title', () => T('staleQuota'));
@@ -295,11 +249,11 @@
     const data = await window.WhaleApi.insights();
     return data.subscription?.windows ?? [];
   }
-  function mountQuotaModule(container) {
-    renderQuotaBubble(container, [], 'quotaBubbleLoading');
+  function mountQuotaModule(container, uid) {
+    renderQuotaBubble(container, [], 'quotaBubbleLoading', uid);
     fetchQuotaWindows().then(windows => {
-      if (container.isConnected) renderQuotaBubble(container, windows);
-    }).catch(() => { if (container.isConnected) renderQuotaBubble(container); });
+      if (container.isConnected) renderQuotaBubble(container, windows, undefined, uid);
+    }).catch(() => { if (container.isConnected) renderQuotaBubble(container, [], undefined, uid); });
   }
   function showQuota() {
     card.dataset.view = 'quota';
@@ -323,14 +277,17 @@
     const phrase = pool.find((item, index) => (pick -= weights[index]) < 0) ?? pool[0];
     previousPhrase = phrase.key ?? phrase.text;
     card.dataset.view = 'phrase';
-    const view = text(content, 'div', ''); view.className = 'whale-quota-phrase';
+    renderPhrase(content,phrase,showQuota);
+  }
+  function renderPhrase(target,phrase,onClick,styles) {
+    const view = text(target, 'div', ''); view.className = 'whale-quota-phrase';
     const paint = text(view, 'span', ''); paint.className = 'whale-module-paint';
-    const originalText = () => (phrase.key ? T(phrase.key) : phrase.text).trim().replace(/[。．.]+$/u, '');
+    const originalText = () => (phrase.key ? T(phrase.key) : phrase.text || '').trim().replace(/[。．.]+$/u, '');
     const line = text(paint, 'button', originalText);
     line.type = 'button'; line.className = 'whale-quota-phrase-text';
-    line.onclick = showQuota;
+    line.onclick = onClick;
     const { text: ignored, ...base } = phrase.style || {};
-    attachModuleStyle(line, 'phrase:' + (phrase.key ?? phrase.text), 22, 'quotaStylePhrase', base, originalText);
+    attachModuleStyle(line, base.uid || phrase.key, 22, base, styles);
   }
   function addBubbleAction(parent, label, action) {
     const button = text(parent, 'button', () => T(label));
@@ -562,32 +519,12 @@
             window.whaleToast?.(T('storageFailed'));
           }
         };
-        const styleMenu = text(view, 'details', ''); styleMenu.className = 'whale-theme-menu whale-quota-style-menu';
-        styleMenu.dataset.settingsGroup = 'appearance';
-        text(styleMenu, 'summary', () => T('quotaModuleStyles'));
-        const actions = text(styleMenu, 'div', ''); actions.setAttribute('role', 'group');
-        appendQuotaStyleControls(actions);
-        const editPhrases = text(actions, 'button', () => T('quotaStylePhrase')); editPhrases.type = 'button';
-        editPhrases.onclick = () => styleEditor?.openPhrases();
         const bubbleMenu = text(view, 'details', ''); bubbleMenu.className = 'whale-theme-menu whale-quota-style-menu';
         bubbleMenu.dataset.settingsGroup = 'appearance';
         text(bubbleMenu, 'summary', () => T('quotaBubbleSystem'));
-        const layoutRow = text(bubbleMenu, 'div', ''); layoutRow.className = 'dshwv-menu-row whale-quota-reset-setting';
-        const layoutLabel = text(layoutRow, 'label', () => T('quotaBubblePresentation'));
-        const layout = text(layoutRow, 'select', ''); layout.id = layoutLabel.htmlFor = 'whale-bubble-presentation';
-        for (const [value,label] of [['quota','quotaBubblePresentationQuota'],['classic','quotaBubblePresentationClassic']]) {
-          text(layout, 'option', () => T(label)).value = value;
-        }
-        layout.value = classicQueue ? 'classic' : 'quota';
-        layout.onchange = () => {
-          try { localStorage.setItem(presentationKey, layout.value); }
-          catch { layout.value = classicQueue ? 'classic' : 'quota'; window.whaleToast?.(T('storageFailed')); return; }
-          classicQueue = layout.value === 'classic';
-          close(); styleEditor?.closeClassic();
-        };
         const launchEditor = text(bubbleMenu, 'button', () => T('quotaBubbleEditSequence'));
-        launchEditor.type = 'button'; launchEditor.onclick = () => styleEditor?.openPhrases();
-        themeMenu.after(resetRow, motionRow, styleMenu, bubbleMenu);
+        launchEditor.type = 'button'; launchEditor.onclick = () => styleEditor?.edit();
+        themeMenu.after(resetRow, motionRow, bubbleMenu);
         const languageRow = text(view, 'div', ''); languageRow.className = 'dshwv-menu-row whale-language-row'; languageRow.dataset.settingsGroup = 'appearance';
         const languageLabel = text(languageRow, 'label', () => T('language')); languageLabel.htmlFor = 'whale-language';
         const language = document.createElement('select'); language.id = 'whale-language';
@@ -618,7 +555,7 @@
     });
     window.addEventListener('whale-mode-changing', close);
   }
-  window.WhaleAccountView = { get mode() { return mode; }, get classicQueue() { return classicQueue; }, toggleBubble, openSequenceQuota, closeSequenceQuota, mountQuotaModule, renderStylePreview, appendQuotaStyleControls, defaultPhraseLines, refresh, notice, close, setMode, quotaLabel, renderQuotaWindows, setPhraseSource(source) { phraseSource = source; }, setStyleEditor(editor) { styleEditor = editor; } };
+  window.WhaleAccountView = { get mode() { return mode; }, get classicQueue() { return classicQueue; }, usePresentation(mode) { if (mode) classicQueue = mode === 'classic'; }, toggleBubble, openSequenceQuota, closeSequenceQuota, mountQuotaModule, renderQuotaBubble, renderPhrase, addClassicFrame, applyModuleStyle, attachModuleStyle, defaultModuleStyles, defaultPhraseLines, refresh, notice, close, setMode, quotaLabel, renderQuotaWindows, setPhraseSource(source) { phraseSource = source; }, setStyleEditor(editor) { styleEditor = editor; } };
   // Deferred scripts run at readyState=interactive before the widget creates its menu.
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();

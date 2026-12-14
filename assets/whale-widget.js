@@ -661,17 +661,6 @@
     row6.dataset.settingsGroup = "feedback";
     row6.appendChild(menuLabel(wm("widget.bubbles")));
     row6.appendChild(bubbleToggle);
-    var bubbleCustomBtn = document.createElement('button');
-    bubbleCustomBtn.type = 'button';
-    bubbleCustomBtn.className = 'dshwv-roleimport';
-    bubbleCustomBtn.style.flex = '1';
-    wb(bubbleCustomBtn, "textContent", (function(){ return function(){ return wm("widget.editBubbles"); }; })());
-    wb(bubbleCustomBtn, "title", (function(){ return function(){ return wm("widget.openTheBubbleEditor"); }; })());
-    bubbleCustomBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      openBubbleEditor();
-    });
-    row6.appendChild(bubbleCustomBtn);
     var menuSep1 = document.createElement('div');
     menuSep1.className = 'dshwv-menu-sep';
     var row7 = menuRow();
@@ -3798,14 +3787,33 @@
         return true;
       }
     }
-    function openBubbleEditor() {
+    async function openBubbleEditor() {
       if (bubbleOpening || bubbleMask.style.display === 'flex') return;
+      closeMenu();
+      hideBubble();
       window.WhaleAccountView?.close();
       bubbleOpening = true;
-      loadBubbleCfg().then(function () {
-        bubbleEditorRevision = bubbleRevision;
-        buildBubbleEditor();
-      }).catch(assetFailure).finally(function () { bubbleOpening = false; });
+      try {
+        const loaded = await loadBubbleCfg();
+        const draft = structuredClone(loaded.config || { items:bubbleDefaultQueue(), lib:[] });
+        draft.styles = loaded.styles;
+        draft.expectedRevision = loaded.revision;
+        WhaleBubbleEditor.open(bubbleMask, draft, {
+          defaults:bubbleDefaultQueue, preview:bubblePreviewInto, content:bubbleRowContentOf,
+          images:cb => loadBubbleImgs(() => cb(bubbleImgList)),
+          upload:(file,cb) => bubbleUploadImg(file,ok => { if (ok) cb(bubbleImgList); }),
+          async save(value) {
+            const result = await WhaleApi.bubbles(value);
+            ++bubbleCfgReadSeq;
+            bubbleRevision = result.revision;
+            bubbleCfg = result.config;
+            WhaleModuleStyle.setStyles(result.styles);
+            window.WhaleAccountView?.usePresentation(bubbleCfg.presentation);
+            applyBubbleCfgSeq();
+          }
+        });
+      } catch (error) { assetFailure(error); }
+      finally { bubbleOpening = false; }
     }
     function buildBubbleEditor() {
       try {
@@ -4013,30 +4021,8 @@
       }
       return qeditEl;
     }
-    function previewModule(host, module, line) {
-      if (!module || module.type === 'image') return;
-      if (module.type === 'codex-quota') {
-        WhaleStylePreview.attach(host, () => true, stage => window.WhaleAccountView.renderStylePreview(stage));
-        return;
-      }
-      WhaleStylePreview.attach(host, () => {
-        const draft = { ...module };
-        if (module.type === 'random') {
-          const selected = line || module.lines?.find(item => item === activePreviewLine) || module.lines?.[0];
-          draft.lines = selected ? [{ ...selected, w:1 }] : [];
-        }
-        if (host === moduleBodyEl && moduleSizeEl) draft.size = Number(moduleSizeEl.value);
-        return draft;
-      }, (stage, draft) => {
-        WhaleMoney.clearBindings(stage);
-        stage.replaceChildren();
-        stage.style.setProperty('--dshw-u', Math.min(stage.clientWidth, 320) / 1026 + 'px');
-        bubbleRowsTo(stage, [draft]);
-      });
-    }
     var activePreviewLine = null;
     function qeditClose() {
-      WhaleStylePreview.detach(qeditEl);
       if (qeditEl) { qeditEl.style.display = 'none'; delete qeditEl.dataset.quotaStyle; }
       qeditCtx = null;
     }
@@ -4056,9 +4042,6 @@
         var box = qeditEl;
         var w = Math.max(180, Math.min(widthPx || 320, vp.w - 16));
         box.style.width = w + 'px';
-        if (qeditCtx && !box.dataset.quotaStyle) {
-          previewModule(box, qeditCtx.m || qeditCtx.mod, qeditCtx.line);
-        }
         box.style.display = 'block';
         var h = box.offsetHeight || 200;
         var left = anchorRect.left + anchorRect.width / 2 - w / 2;
@@ -4509,7 +4492,6 @@
         resetButton.className = "whale-quota-bubble-action"; resetButton.textContent = options.resetLabel;
         resetButton.onclick = function () { options.onReset(); qeditClose(); };
         box.appendChild(resetButton);
-        WhaleStylePreview.attach(box, () => true, options.preview);
         qeditPlace(options.anchor.getBoundingClientRect(), 335, true);
         return;
       }
@@ -4857,7 +4839,7 @@
           return;
         }
         if (m && (m.type === 'balance' || m.type === 'today')) {
-          openQuickModuleEditor(m);
+          WhaleBubbleEditor.select(m.uid);
           return;
         }
         openModuleEditor(m, function (saved) {
@@ -5822,19 +5804,11 @@
       moduleColorEl = null;
       moduleSizeEl = null;
       moduleBodyEl.innerHTML = '';
-      WhaleStylePreview.detach(moduleBodyEl);
-      previewModule(moduleBodyEl, m);
       wb(moduleTitleEl, "textContent", (function(moduleEditNew,moduleTypeName,m){ return function(){ return (moduleEditNew ? wm("widget.newModule2") : wm("widget.editModule")) + moduleTypeName(m.type, m); }; })(moduleEditNew,moduleTypeName,m));
       if (m.type === 'codex-quota') {
         var help = document.createElement('p');
         wb(help, 'textContent', function () { return wm('panels.quotaCompositeHelp'); });
         moduleBodyEl.appendChild(help);
-        var quotaStyles = document.createElement('div');
-        quotaStyles.className = 'whale-quota-module-styles';
-        quotaStyles.setAttribute('role', 'group');
-        wb(quotaStyles, 'ariaLabel', function () { return wm('panels.quotaModuleStyles'); });
-        window.WhaleAccountView?.appendQuotaStyleControls(quotaStyles);
-        moduleBodyEl.appendChild(quotaStyles);
         return;
       }
       function moduleTplRow() {
@@ -6444,7 +6418,6 @@
           if (moduleOnSave) moduleOnSave(moduleEditRef);
         }
         moduleMask.style.display = 'none';
-        WhaleStylePreview.detach(moduleBodyEl);
         activePreviewLine = null;
         moduleEditRef = null;
         moduleOnSave = null;
@@ -7445,16 +7418,14 @@
     }
     function loadBubbleCfg() {
         var readSeq = ++bubbleCfgReadSeq;
-        return fetch(BUBBLE_URL, {
-          cache: 'no-store'
-        }).then(function (r) {
-          return r.json();
-        }).then(function (d) {
+        return WhaleApi.bubbles().then(function (d) {
           requireSaved(d);
           if (d.config !== null && (!d.config || typeof d.config !== 'object')) throw new Error(wt("widgetLevel7.bubbleReadFailed"));
           if (readSeq !== bubbleCfgReadSeq) return d;
           if (d && d.ok) {
             bubbleRevision = d.revision;
+            WhaleModuleStyle.setStyles(d.styles);
+            window.WhaleAccountView?.usePresentation(d.config?.presentation);
             bubbleCfg = d.config;
             bubbleLib = d.config && Array.isArray(d.config.lib) ? JSON.parse(JSON.stringify(d.config.lib)) : [];
             if (d.config === null) bubbleSeq = bubbleDefaultQueue();
@@ -7978,7 +7949,8 @@
           if (rows >= ROW_MAX) continue;
           var host = document.createElement('div'); host.className = 'dshwv-trow whale-quota-embedded';
           parentEl.append(host);
-          window.WhaleAccountView?.mountQuotaModule(host);
+          host.dataset.quotaHost = grp[0].uid || 'quota';
+          if (!host.closest('.wb-stage')) window.WhaleAccountView?.mountQuotaModule(host, grp[0].uid);
           rows++; continue;
         }
         if (grp[0].type === 'image') {
@@ -7986,6 +7958,7 @@
           if (imgDone || !md.imgId) continue;
           var im = document.createElement('img');
           im.className = 'dshwv-mimg';
+          if (md.uid) im.dataset.moduleUid = md.uid;
           var scV2 = Number(md.imgScale);
           if (isFinite(scV2) && scV2 > 0) im.style.maxWidth = 'calc(var(--dshw-u) * ' + 540 * Math.max(0.1, Math.min(1, scV2)) + ')';
           im.src = '/dsh-whale/bubble-img.png?id=' + encodeURIComponent(md.imgId);
@@ -8136,8 +8109,7 @@
     }
     var quotaStyleGradients = new Map();
     window.WhaleAccountView?.setStyleEditor({
-      open: openQuickModuleEditor,
-      openPhrases: openBubbleEditor,
+      edit: openBubbleEditor,
       closeClassic: hideBubble,
       gradient: function (name) {
         var scheme = name === true ? 'macaron' : name;
@@ -8807,6 +8779,7 @@
       });
     }).observe(menuBox);
     function toggleMenu() {
+      if (bubbleOpening || bubbleMask?.classList.contains('wb-mask')) return;
       menuOpen = !menuOpen;
       if (menuOpen) positionMenu();
       menuBox.classList.toggle('dshwv-menu-open', menuOpen);

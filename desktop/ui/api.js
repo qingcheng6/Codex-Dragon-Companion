@@ -13,5 +13,13 @@
     }
     return pendingInsights;
   }
-  window.WhaleApi = Object.freeze({ insights });
+  async function bubbles(draft) {
+    const response = await fetch('/api/v1/bubbles/style', draft ? {
+      method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(draft)
+    } : { cache:'no-store' });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw Error(data.code || 'BUBBLE_FAILED');
+    return data;
+  }
+  window.WhaleApi = Object.freeze({ insights, bubbles });
 })();

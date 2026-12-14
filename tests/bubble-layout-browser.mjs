@@ -3,8 +3,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createBrowserHarness } from './browser-harness.mjs';
 
-const output=path.resolve(process.env.WHALE_BROWSER_OUTPUT || '../../qa/layout');
-const harness=await createBrowserHarness(output);
+const output=path.resolve(process.env.WHALE_BROWSER_OUTPUT || path.join(import.meta.dirname, '../qa-output/layout'));
+const harness=await createBrowserHarness(output,{apiMode:true});
 const {page,errors}=harness;
 const checks=[];
 const custom='A long custom message with a VeryLongUnbrokenIdentifier0123456789 and more detail for the full message view. '.repeat(15);
@@ -63,8 +63,8 @@ try{
     await stable();await page.waitForTimeout(550);
     await page.screenshot({path:path.join(output,`companion-${locale}.png`)});
   }
-  await page.evaluate(()=>{const label=WhaleI18n.t('widget.editBubbles');[...document.querySelectorAll('button')].find(e=>e.textContent===label)?.click();});
-  await page.locator('.dshwv-bubmask .dshwv-bubchip').first().click();
+  await page.evaluate(()=>{const label=WhaleI18n.t('panels.quotaBubbleEditSequence');[...document.querySelectorAll('button')].find(e=>e.textContent===label)?.click();});
+  await page.locator('.wb-library button').nth(1).click();
   await page.waitForFunction(()=>document.querySelector('.dshwv-bubprev .dshwv-fit-content'));
   await page.waitForTimeout(200);
   const previews=await page.evaluate(()=>[...document.querySelectorAll('.dshwv-bubprev .dshwv-fit-content')].filter(e=>e.getBoundingClientRect().width>0).map(e=>WhaleBubbleLayout.inspect(e)));
