@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--release-tag', help='Public release tag; omitted for local candidate builds')
 parser.add_argument('--output', type=Path, default=ROOT / 'dist')
-parser.add_argument('--artifact-base', default='Codex-Dragon-Companion-v0.4.2', help='Archive basename without extension')
-parser.add_argument('--display-version', default='GPT小龙娘 v0.4.2', help='Human-readable package version')
+parser.add_argument('--artifact-base', default='Codex-Dragon-Companion-v0.4.3', help='Archive basename without extension')
+parser.add_argument('--display-version', default='GPT小龙娘 v0.4.3', help='Human-readable package version')
 args = parser.parse_args()
 assert re.fullmatch(r'[\w().+\-]+', args.artifact_base), 'Unsafe archive basename'
 output = args.output.resolve()
@@ -138,7 +138,7 @@ for file in sorted(ROOT.rglob('*')):
     files[name] = data
 
 manifest = json.loads(files['.codex-plugin/plugin.json'].decode('utf-8-sig'))
-assert manifest['name'] == 'api-balance-whale' and manifest['version'].split('+')[0] in {'0.3.0', '0.3.4', '0.4.0', '0.4.1', '0.4.2'}
+assert manifest['name'] == 'api-balance-whale' and manifest['version'].split('+')[0] in {'0.3.0', '0.3.4', '0.4.0', '0.4.1', '0.4.2', '0.4.3'}
 assert manifest['author']['name'] == 'Yang-huai406'
 for name in ['vendor/smol-toml/dist/index.js', 'desktop/ui/dashboard.js', 'desktop/ui/shape.js', 'desktop/macos/window-probe.swift', 'scripts/install-package.ps1', 'scripts/install-macos.mjs']:
     assert name in files, 'Missing runtime dependency: ' + name

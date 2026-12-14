@@ -1156,6 +1156,7 @@
       role:rowRole, size:row1, sound:row2, volume:row3, bubbles:row6, turn:row7, completion:rowTaskEnd,
       currency:currencyRow, exchange:fxRefreshRow, gap:row9, snap:rowSnap, hide:rowHide,
       reset:resetPositionBtn, resources:rowRes, api:apiSettingsBtn, close:closeMenu,
+      reposition:()=>{if(menuOpen)positionMenu();},
       inventory:()=>[roleList.length,bubbleImgList.length,audioGroups.length],
       syncImages:callback=>loadBubbleImgs(callback), snapMode:()=>snapConfig?.mode
     };
@@ -8674,6 +8675,7 @@
       state.scale = next;
       root.style.setProperty('--dshw-scale', String(next));
       scaleInput.value = String(next);
+      scaleInput.dispatchEvent(new Event('scale-sync'));
       scaleNumber.value = String(scaleToDisplay(next));
       var r2 = whaleLayoutRect();
       var vp = viewport();
@@ -10860,6 +10862,7 @@
         state.scale = d.scale;
         root.style.setProperty('--dshw-scale', String(d.scale));
         scaleInput.value = String(d.scale);
+        scaleInput.dispatchEvent(new Event('scale-sync'));
         scaleNumber.value = String(scaleToDisplay(d.scale));
         settle();
       }

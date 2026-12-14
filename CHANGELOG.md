@@ -1,3 +1,8 @@
+# Codex Dragon Companion v0.4.3 · 2026-12-14
+
+- Updated toolbar icons, slider fills, keyboard focus and reduced-motion support.
+- Compact six-row menu with aligned sliders, collapsible settings and four sound event switches.
+
 # Codex Dragon Companion v0.4.2
 
 - Use a single column with per-window quota thresholds, add preferences and diagnostics and move window modes to a tray submenu.

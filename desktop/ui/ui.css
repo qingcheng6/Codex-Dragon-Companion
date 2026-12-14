@@ -110,7 +110,7 @@ html.desktop #settings-form>.dialog-actions{position:static;margin-top:12px;padd
 html.desktop .icon-button:focus-visible{outline:2px solid var(--gpt-focus);border-radius:6px}
 
 /* B: one stable panel with overview, usage and all existing settings. */
-html.desktop .whale-dashboard{width:400px!important;height:520px!important;max-width:calc(100vw - 16px)!important;max-height:calc(100vh - 24px)!important;padding:16px;border-radius:16px}
+html.desktop .whale-dashboard{width:var(--compact-width,284px)!important;height:auto!important;max-width:calc(100vw - 16px)!important;max-height:calc(100vh - 24px)!important;padding:16px;border-radius:16px}
 html.desktop .whale-dashboard .whale-account-menu{padding:0 0 10px;margin:0;border:0}
 html.desktop .whale-dashboard .whale-account-menu>strong{font-size:17px;margin-bottom:12px}
 html.desktop .whale-dashboard .whale-account-menu>.whale-mode-description,html.desktop .whale-dashboard .whale-account-menu>small{display:none}
@@ -479,7 +479,7 @@ body:has(.wb-mask) .dshwv-menu-btn { visibility:hidden; }
 }
 
 
-html.desktop .whale-dashboard {height:min(780px,calc(100vh - 24px))!important;display:flex;flex-direction:column;gap:0}
+html.desktop .whale-dashboard {display:flex;flex-direction:column;gap:0}
 .whale-dashboard .whale-account-menu {position:relative}
 .dragon-tools {position:absolute;right:0;top:0;display:flex;gap:6px}
 html.desktop .dragon-tools button {background:transparent;border:0;color:var(--gpt-accent-strong);font-size:12px;padding:3px}
@@ -491,11 +491,11 @@ html.desktop .whale-account-menu .dragon-quota small {font-size:11px;text-align:
 html.desktop .whale-overview-data .whale-metric {padding:2px 0}
 html.desktop .whale-overview-data .whale-balance-number {font-size:20px;margin:0}
 html.desktop .whale-dashboard .dshwv-menuview {display:block;overflow:auto;flex:1;min-height:0}
-html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-row {
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-row {
  display:flex;align-items:center;gap:7px;margin:0;width:100%;height:36px;padding:0 6px;box-sizing:border-box;
  color:var(--gpt-ink);background:transparent;border:0;font:12px system-ui;text-align:left;border-radius:7px}
-html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-row:hover {background:var(--gpt-soft)}
-html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-row>:first-child {margin-right:auto;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:42%;color:var(--gpt-ink)}
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-row:hover {background:var(--gpt-soft)}
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-row>:first-child {margin-right:auto;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:42%;color:var(--gpt-ink)}
 html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-sep {display:block;height:1px;background:var(--gpt-line);margin:5px 0}
 .dragon-entry small,.dragon-entry>span:last-child {color:var(--gpt-muted);font-size:11px}
 .dragon-entry>span:last-child {font-size:18px}
@@ -514,3 +514,97 @@ html.desktop .dragon-subpage button {padding:7px;border-radius:8px;background:va
 .dragon-preferences input[type=checkbox]{width:auto;margin-right:8px}
 .dragon-preferences label:last-of-type{display:inline}
 @media(max-height:440px){html.desktop .whale-dashboard{padding:8px}html.desktop .whale-dashboard .whale-account-menu>strong{margin:0} .dragon-quota strong{font-size:14px}}
+
+/* Compact home. Keep the viewport scrollable as a single sheet. */
+html.desktop .dshwv-menu.whale-dashboard {
+  --line-h:32px;box-sizing:border-box;border:0;padding:6px 8px;
+  overflow:auto!important;scrollbar-width:thin;container-type:inline-size;
+}
+html.desktop .whale-dashboard>.whale-account-menu,
+html.desktop .whale-dashboard>.dshwv-menuview,
+html.desktop .whale-dashboard>.dragon-version {flex:none;overflow:visible;max-height:none;padding:0;margin:0}
+html.desktop .whale-dashboard>.whale-account-menu {height:28px;padding-left:8px;display:flex;align-items:center}
+html.desktop .whale-dashboard .whale-account-menu>strong {font:600 12.5px system-ui;margin:0}
+html.desktop .whale-dashboard .dragon-tools button {width:26px;height:27px;font:17px system-ui;cursor:pointer}
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-row {
+  height:var(--line-h);min-height:0;display:flex;align-items:center;gap:5px;padding:0 4px 0 8px;
+  flex-wrap:nowrap!important;white-space:nowrap;font:12px system-ui;border:0;background:none;
+}
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-row button,
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-row input:not([type=checkbox],[type=range]){
+  border:0!important;box-shadow:none!important;background:transparent!important;color:var(--gpt-ink);padding:0 2px;
+}
+html.desktop .whale-dashboard .dshwv-menuview :is(button:hover,button:hover>span:first-child,button[aria-pressed=true]) {color:var(--gpt-accent-strong);cursor:pointer}
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-sep {margin:3px 8px}
+html.desktop .whale-dashboard .dshwv-menuview [data-row=studio]>span:first-child {color:var(--gpt-accent-strong);font-weight:600}
+html.desktop .whale-dashboard .dshwv-menuview [data-row=studio] {border-radius:0;box-shadow:inset 2px 0 var(--gpt-accent-strong)}
+html.desktop .whale-dashboard .dshwv-menuview .dragon-mixer {
+  display:grid;grid-template-columns:52px minmax(56px,1fr) 34px 74px 20px;
+}
+html.desktop .whale-dashboard .dragon-mixer:is([data-row])>:is(span,button,output,input) {
+  width:100%!important;max-width:100%!important;min-width:0;margin:0;box-sizing:border-box;
+}
+html.desktop .whale-dashboard .dragon-mixer>:nth-child(3),.dragon-entry small {font:11px system-ui;font-variant-numeric:tabular-nums;text-align:right;color:var(--gpt-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.desktop .whale-dashboard .dragon-mixer>button:last-child {font-size:0!important}
+html.desktop .whale-dashboard .dragon-mixer>button:last-child:after {content:'＋';font:15px system-ui}
+html.desktop .whale-dashboard .dragon-mixer .dshwv-btnlabel {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.desktop .whale-dashboard .dragon-fold {margin-left:7px;border-left:1px solid var(--gpt-line);padding-left:2px}
+html.desktop .whale-dashboard [hidden],.dragon-fold>[role=status]{display:none!important}
+html.desktop .whale-dashboard .dragon-version {height:16px;width:100%}
+html.desktop .whale-dashboard:has(.dragon-subpage:not([hidden])) {height:min(440px,calc(100vh - 24px))!important}
+html.desktop .whale-dashboard .whale-overview-data {background:none;padding:2px;margin:4px 0}
+html.desktop .whale-dashboard .dragon-account button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+html.desktop .whale-dashboard .dragon-fold input[type=checkbox]{width:12px;height:12px;accent-color:var(--gpt-accent-strong)}
+@container (max-width:267px){
+  html.desktop .whale-dashboard .dshwv-menuview .dragon-mixer {grid-template-columns:50px minmax(56px,1fr) minmax(38px,64px) 20px}
+  html.desktop .whale-dashboard .dragon-mixer>:nth-child(3){display:none}
+}
+@media(max-height:440px){html.desktop .dshwv-menu.whale-dashboard{--line-h:30px}}
+
+html.desktop .whale-dashboard .dragon-fold .dshwv-custwrap{flex:0 1 95px!important;min-width:42px}
+html.desktop .whale-dashboard .dragon-fold .dshwv-number{width:34px!important;min-width:0}
+html.desktop .whale-dashboard .dshwv-menuview .dragon-entry>span:first-child {flex:none;max-width:62%}
+html.desktop .whale-dashboard .dshwv-menuview .dragon-entry>span:last-child {margin-left:0}
+html.desktop .whale-dashboard .dshwv-menuview .dragon-entry small {min-width:0}
+html.desktop .whale-dashboard .dragon-mixer>button:nth-child(4):after {content:'▾';font-size:9px;color:var(--gpt-muted)}
+html.desktop .whale-dashboard .dragon-mixer .dshwv-range {appearance:none;background:none;padding:0;cursor:pointer}
+.dragon-mixer .dshwv-range::-webkit-slider-runnable-track {height:3px;background:linear-gradient(to right,var(--gpt-accent-strong) var(--progress),var(--gpt-line) var(--progress));border-radius:3px}
+.dragon-mixer .dshwv-range::-webkit-slider-thumb {appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--gpt-accent-strong)}
+html.desktop .whale-dashboard .dragon-fold .dragon-account button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:267px){
+  html.desktop .whale-dashboard .dragon-fold :is([data-row=turn],[data-row=gap])>span:nth-child(3){display:none}
+  html.desktop .whale-dashboard .dragon-fold .dragon-account>span:first-child{display:none}
+  html.desktop .whale-dashboard .dragon-fold .dragon-account{justify-content:space-between}
+}
+
+html.desktop .whale-dashboard .dragon-mixer>button:nth-child(4){gap:2px;font-weight:400}
+@container (min-width:224px) and (max-width:267px){
+  html.desktop .whale-dashboard .dshwv-menuview .dragon-mixer{grid-template-columns:48px minmax(56px,1fr) 30px 46px 20px;gap:3px;padding-left:4px}
+  html.desktop .whale-dashboard .dragon-mixer>:nth-child(3){display:block}
+}
+
+html.desktop .whale-dashboard .dragon-fold [data-row=currency] .dshwv-custwrap{flex:0 1 64px!important}
+html.desktop .whale-dashboard .dragon-fold [data-row=currency] #dshw-fx-refresh{font-size:0}
+html.desktop .whale-dashboard .dragon-fold #dshw-fx-refresh:after{content:'↻';font:15px system-ui}
+
+/* Quiet separators and shape-based cues in both themes. */
+html.desktop .whale-dashboard .dragon-tools {gap:2px}
+html.desktop .whale-dashboard .dragon-tools button {display:grid;place-items:center;border-radius:7px}
+.dragon-tools svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+html.desktop .whale-dashboard .dshwv-menuview .dshwv-menu-sep {opacity:.55}
+html.desktop .whale-dashboard .dshwv-menuview [data-row=studio] {box-shadow:none;position:relative}
+html.desktop .whale-dashboard [data-row=studio]::before {content:'';position:absolute;left:0;width:2px;height:16px;border-radius:2px;background:var(--gpt-accent-strong)}
+html.desktop .whale-dashboard .dragon-entry>span:last-child {
+  font-size:0;width:6px;height:6px;flex:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;
+  transform:rotate(45deg);margin-right:4px;
+}
+html.desktop .whale-dashboard .dragon-entry[aria-expanded=true]>span:last-child {transform:rotate(135deg)}
+html.desktop .whale-dashboard :is(button,input):focus-visible {outline:2px solid var(--gpt-accent-strong);outline-offset:-2px}
+@media(hover:hover){
+  html.desktop .whale-dashboard .dragon-tools button:hover,
+  html.desktop .whale-dashboard .dshwv-menuview button.dragon-entry:hover {background:var(--gpt-soft);border-radius:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .whale-dashboard .dragon-entry>span:last-child,.dragon-tools svg {transition:transform 140ms ease-out}
+  .dragon-tools button:active svg {transform:scale(.88)}
+}

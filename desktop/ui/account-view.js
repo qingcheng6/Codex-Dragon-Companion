@@ -352,7 +352,6 @@
   }
   function updateButtons() { for (const button of modeButtons) { button.disabled = switching; button.setAttribute('aria-pressed', String(button.dataset.mode === mode)); } for(const el of document.querySelectorAll('[data-account-api]'))el.hidden=mode==='subscription';
     document.documentElement.dataset.accountMode = mode;
-    for (const el of document.querySelectorAll('.whale-mode-description')) B(el, 'textContent', () => mode === 'subscription' ? T('modeDescriptionSubscription') : T('modeDescriptionApi'));
   }
   function followCard(ownCard) {
     if (card !== ownCard) return;
@@ -465,13 +464,11 @@
     if (card) refresh();
   }
   function init() {
-    const style = document.createElement('style'); style.textContent = `.whale-account-menu button{cursor:pointer;border:1px solid var(--gpt-focus);border-radius:8px;padding:5px 9px;background:var(--gpt-surface);color:var(--gpt-ink)}.whale-account-menu{font:12px/1.5 system-ui;padding:5px}.whale-account-menu summary{cursor:pointer}.whale-account-menu button[aria-pressed=true]{background:var(--gpt-accent);color:var(--gpt-on-accent)}.whale-account-menu small{display:block;max-width:230px;margin-top:5px}`; document.head.append(style);
     const menu = document.querySelector('.dshwv-menu');
     if (menu) {
       const details = text(menu, 'section', ''); details.className = 'whale-account-menu'; text(details, 'strong', () => (T('panelTitle'))); menu.prepend(details);
       const row = text(details, 'div', ''); row.setAttribute('role', 'group'); B(row, 'aria-label', () => T('modeGroup'));
       for (const [value, label] of [['api', 'apiBalance'], ['subscription', 'subscription']]) { const button = text(row, 'button', () => T(label)); button.dataset.mode = value; button.onclick = () => setMode(value); modeButtons.push(button); }
-      text(details, 'p', '').className = 'whale-mode-description';
       status = text(details, 'small', () => (T('modeHelp'))); status.setAttribute('role', 'status'); updateButtons();
       const prefs = text(document.body,'dialog','');
       prefs.className='whale-v3-dialog dragon-preferences';

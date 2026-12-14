@@ -16,7 +16,7 @@ try {
   assert.equal(await p.evaluate(()=>localStorage.getItem('dshw-locale')),'en');
   await p.screenshot({path:path.join(output,'settings-en.png')});
   const labels=await p.locator('.dragon-entry>span:first-child').allTextContents();
-  assert.equal(labels.length,6);assert.ok(labels.every(x=>!/[\u3400-\u9fff]/.test(x)));
+  assert.equal(labels.length,11);assert.ok(labels.every(x=>!/[\u3400-\u9fff]/.test(x)));
   checks.push('language selector updates real settings groups without moving controls');
   const state=await p.evaluate(()=>fetch('/api/ui-state').then(r=>r.json()));
   // The isolated desktop bridge asynchronously persists into this fixture only.

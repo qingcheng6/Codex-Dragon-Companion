@@ -139,10 +139,10 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
       fs.writeFileSync(path.join(output,'native-region.json'),JSON.stringify(region));
       checks.push('native Windows region excludes the empty Codex text area and includes the whale');
     }
-    await wait("document.querySelectorAll('.whale-account-menu [data-mode]').length===2", 'visible account mode switch mounts after widget creation');
+    await wait("document.querySelectorAll('.dragon-account [data-mode]').length===2", 'visible account mode switch mounts after widget creation');
     for (const [x,y] of [[0,0],[520,0],[0,370],[520,370]]) {
       await ev(`window.__whaleRenderTest.place(${x},${y},false);document.querySelector('.dshwv-menu-btn').click()`); await delay(300);
-      assert.equal(await ev("(()=>{const r=document.querySelector('.dshwv-menu').getBoundingClientRect(),b=document.querySelector('[data-mode=subscription]').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&b.top>=r.top&&b.bottom<=r.bottom})()"),true,'corner menu and mode switch remain within viewport');
+      assert.equal(await ev("(()=>{const r=document.querySelector('.dshwv-menu').getBoundingClientRect(),b=document.querySelector('[data-row=more]').getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&b.top>=r.top&&b.bottom<=r.bottom})()"),true,'corner menu and mode switch remain within viewport');
       await ev("document.querySelector('.dshwv-menu-btn').click()");
     }
     await ev("document.querySelector('.dshwv-menu-btn').click()"); await delay(200);
@@ -172,7 +172,7 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     fs.writeFileSync(path.join(output,'usage-history.png'),(await window.webContents.capturePage()).toPNG());
     await ev("document.querySelector('.dshwv-usage-close').click();document.querySelector('.dragon-back').click()"); await delay(300);
 
-    assert.equal(await ev("document.querySelectorAll('.dshwv-menuview>[data-row]').length"),16);
+    assert.equal(await ev("document.querySelectorAll('.dshwv-menuview>[data-row]').length"),6);
 
 
     fs.writeFileSync(path.join(output,'dashboard-settings.png'),(await window.webContents.capturePage()).toPNG());

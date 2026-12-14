@@ -121,7 +121,7 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     point = await hitPoint(); move(point.x, point.y); await delay(120); await clickSelector('.dshwv-menu-btn');
     await wait("document.querySelector('.dshwv-menu').checkVisibility({opacityProperty:true})", 'menu open');
     const menu = await ev("document.querySelector('.dshwv-menuview').textContent");
-    for (const label of ['角色', '音效', '额度与气泡', '资源管理', 'API 设置']) assert.ok(menu.includes(label), label);
+    for (const label of ['角色', '音效', '泡泡样式', '资源管理', 'API 设置']) assert.ok(menu.includes(label), label);
     assert.doesNotMatch(menu, /峰谷|高峰|倒计时/); checks.push('clickable menu retains original management controls');
     await clickSelector('[data-row=api]'); await wait("document.querySelector('#settings-dialog').open", 'API dialog');
     assert.equal(await ev("document.querySelectorAll('[name*=peak],[name*=Peak]').length"), 0); checks.push('settings open inside widget with schedule controls removed');
@@ -142,6 +142,7 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     checks.push('bubble module editor works with retired options removed');
     point = await hitPoint(); move(point.x,point.y); await delay(100);
     if (!(await ev("document.querySelector('.dshwv-menu').checkVisibility({opacityProperty:true})"))) await clickSelector('.dshwv-menu-btn');
+    await clickSelector('[data-row=more]');
     await clickSelector('[data-row=resources]');
     await buttonByText('管理', "document.querySelector('.dshwv-menu')");
     await wait("[...document.querySelectorAll('.dshwv-resmask')].some(e=>e.checkVisibility({opacityProperty:true}))", 'resource manager');

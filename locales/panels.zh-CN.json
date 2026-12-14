@@ -416,5 +416,18 @@
   "panels.resourcesTitle": "资源管理",
   "panels.assetCounts": "角色{roles}·图{images}·音{sounds}",
   "panels.localUsage": "本机用量",
-  "panels.apiConnection": "API设置"
+  "panels.apiConnection": "API设置",
+  "panels.compactStudio": "泡泡样式",
+  "panels.compactVolume": "音量大小",
+  "panels.compactOther": "其他",
+  "panels.compactUsage": "用量详情",
+  "panels.compactAccount": "账号",
+  "panels.compactSound": "音效开关",
+  "panels.compactAuto": "自动识别",
+  "panels.compactSet": "已配置",
+  "panels.compactImport": "导入",
+  "panels.compactOff": "关闭",
+  "panels.compactLow": "余量偏低",
+  "panels.compactScale": "角色大小",
+  "panels.compactRole": "角色"
 }

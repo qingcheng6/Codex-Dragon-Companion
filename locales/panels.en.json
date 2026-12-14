@@ -416,5 +416,18 @@
   "panels.resourcesTitle": "Resources",
   "panels.assetCounts": "{roles} pets · {images} images · {sounds} sounds",
   "panels.localUsage": "Local usage",
-  "panels.apiConnection": "API settings"
+  "panels.apiConnection": "API settings",
+  "panels.compactStudio": "Bubble style",
+  "panels.compactVolume": "Volume",
+  "panels.compactOther": "More",
+  "panels.compactUsage": "Usage",
+  "panels.compactAccount": "Account",
+  "panels.compactSound": "Sound events",
+  "panels.compactAuto": "Auto",
+  "panels.compactSet": "Configured",
+  "panels.compactImport": "Import",
+  "panels.compactOff": "Off",
+  "panels.compactLow": "Low quota",
+  "panels.compactScale": "Character size",
+  "panels.compactRole": "Pet"
 }

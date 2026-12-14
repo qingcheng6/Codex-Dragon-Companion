@@ -15,6 +15,7 @@
   function play(event, url, master = 1, override) {
     const cfg = (override || settings).events[event];
     if (!cfg) return false;
+    if (!override && cfg.enabled === false) return true;
     window.WhaleAudio.play({ channel: event === 'press' || event === 'release' ? 'gesture' : 'notice', url: Array.isArray(url) ? undefined : url, urls: Array.isArray(url) ? url : undefined, preset: cfg.preset, volume: cfg.preset === 'silent' ? 0 : cfg.volume * master });
     return true;
   }
@@ -60,8 +61,21 @@
       });
     };
     const save = text(actions, 'button', 'save'); save.className = 'primary';
-    save.onclick = () => { try { localStorage.setItem(key, JSON.stringify(draft)); settings = draft; dialog.close(); } catch { window.whaleToast?.(T('storageFailed')); } };
+    save.onclick = () => { try { localStorage.setItem(key, JSON.stringify(draft)); settings = draft; notify(); dialog.close(); } catch { window.whaleToast?.(T('storageFailed')); } };
     dialog.append(actions); dialog.addEventListener('close', () => { window.WhaleAudio.stop(); dialog.remove(); }); document.body.append(dialog); dialog.showModal();
   }
-  window.WhaleFeedback = { play, open, get feel() { return settings.feel; } };
+  const notify = () => window.dispatchEvent(new Event('dragon-feedback'));
+  function enabled(event) {
+    const cfg=settings.events[event];
+    return cfg.enabled!==false && cfg.preset!=='silent';
+  }
+  function toggle(event,on) {
+    const next=structuredClone(settings);
+    const cfg=next.events[event];
+    cfg.enabled=on;
+    if(on && cfg.preset==='silent')cfg.preset=event==='cancelled'?'pearl':'original';
+    try { localStorage.setItem(key,JSON.stringify(next));settings=next;notify(); }
+    catch { window.whaleToast?.(T('storageFailed'));notify(); }
+  }
+  window.WhaleFeedback = { play, open, events, enabled, toggle, get feel() { return settings.feel; } };
 })();

@@ -1,11 +1,12 @@
 (() => {
   'use strict';
-  function create({menu,view,add,T,button,render,usageArea,pricing,workshop}) {
+  function create({menu,view,add,T,button,render,usageArea,pricing,workshop,overviewData}) {
     const panel=add(menu,'section','','dragon-subpage');
     panel.hidden=true;
     const back=button(panel,'back',home);
     back.className='dragon-back';
     const body=add(panel,'div','','dragon-panel-body');
+    body.append(overviewData);
     const tokens=add(body,'section','','whale-token-usage');
     const ledger=button(body,'accountHistory',()=>WhaleUsageHistory.open());
     ledger.dataset.action='usage-history';
@@ -36,6 +37,7 @@
     }
     function usage() {
       show('usage');
+      overviewData.hidden=false;
       if (WhaleAccountView.mode==='subscription') {
         tokens.hidden=false;
         render();

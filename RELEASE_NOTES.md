@@ -1,13 +1,23 @@
-## GPT 小龙娘 v0.4.2
+## GPT 小龙娘 v0.4.3 · 紧凑菜单
 
-菜单改为单列，订阅模式显示 14 行，API 模式另有币种汇率和 API 设置。点击「额度与气泡」直接打开工作台。点击「偏好设置」切换主题和语言，点击版本号查看诊断。窗口模式在系统托盘中切换。
+菜单收起时默认约 284 × 291 像素。打开后直接调节角色大小和音量，常用功能无需滚动。
 
-五小时和每周额度可分别设置低余量阈值，有效快照的余量低于或等于阈值时，菜单卡片以琥珀色提示。设为 0 可关闭对应提示。倒计时表示重置时间，不预测何时耗尽。上下键在菜单行间移动，Esc 返回或关闭。
+- 点击「泡泡样式」进入工作台。角色和音量行右侧的「＋」用于导入素材。
+- 展开「其他」可切换账号、调整额度预警，或分别控制按下、松开、完成和取消音效。
+- 订阅余量和重置倒计时移到「用量详情」。余量偏低时首页仍会提示。
+- 统一刷新、设置和展开图标，减淡分隔线，增加紫色滑轨和键盘焦点。支持浅色、深色及减少动态效果偏好。
+- 上下键移动，向右键展开，Esc 逐层返回。
 
-新增 60 条中英双语一言，共 66 条。自定义词库可在工作台手动补充。下载 Codex-Dragon-Companion-v0.4.2.zip 并核对同名 .sha256 后解压。Windows 运行 Install.cmd。
+### 安装与升级
 
-371 项 Node 测试和 7 组浏览器测试通过，包括 58 项布局检查。未在 macOS 真机上验证，未做系统托盘人工点击和真实账户计费测试。
+下载 Codex-Dragon-Companion-v0.4.3.zip 和同名 .sha256 文件，核对 SHA-256 后完整解压。Windows 打开 api-balance-whale 文件夹，运行 Install.cmd。安装后新建 Codex 对话。升级保留原有设置、素材和用量记录。开发者可下载带 -source 后缀的源码包。
+
+### 验证范围
+
+371 项 Node 测试、7 组浏览器测试，含 58 项布局检查。未做 macOS 真机、系统托盘人工点击及真实账户计费验证。
 
 ## English
 
-The single-column menu shows 14 rows in subscription mode and adds currency and API settings in API mode. Open Quota & bubbles for the studio, Preferences for language and theme, or the version for diagnostics. Fresh quota values at or below each threshold turn amber. Set a threshold to zero to disable it. The studio now includes 66 bilingual lines. Custom lists remain opt-in.
+The new compact menu puts bubble styling, pet size, volume, API settings, More and Usage on the first screen. Expand More for account selection, alerts and four sound event switches. Low quota warnings remain visible on the main menu. Updated icons, slider fills and keyboard focus work across both themes.
+
+Verify the ZIP against its SHA-256 file, extract it and run Install.cmd on Windows. Existing settings, media and usage records are retained. Start a new Codex chat after installation. macOS hardware, native tray clicks and live billing were not tested.
