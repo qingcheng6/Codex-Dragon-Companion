@@ -114,9 +114,6 @@ html.desktop .whale-dashboard{width:400px!important;height:520px!important;max-w
 html.desktop .whale-dashboard .whale-account-menu{padding:0 0 10px;margin:0;border:0}
 html.desktop .whale-dashboard .whale-account-menu>strong{font-size:17px;margin-bottom:12px}
 html.desktop .whale-dashboard .whale-account-menu>.whale-mode-description,html.desktop .whale-dashboard .whale-account-menu>small{display:none}
-html.desktop .whale-dashboard-tabs{flex:0 0 auto;display:flex;gap:24px;border-bottom:1px solid var(--gpt-tint);margin-bottom:14px}
-html.desktop .whale-dashboard-tabs button{border:0;background:transparent;border-radius:0;padding:8px 0 10px;font-size:13px;color:var(--gpt-muted)}
-html.desktop .whale-dashboard-tabs button[aria-selected=true]{color:var(--gpt-accent);font-weight:600;border-bottom:2px solid var(--gpt-accent)}
 html.desktop .whale-dashboard-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
 html.desktop .whale-dashboard-scroll>.whale-settings-page{overflow:visible;max-height:none;padding:0}
 html.desktop .whale-dashboard .dshwv-usage-area{display:block!important;overflow:visible!important;flex:none!important}
@@ -134,7 +131,6 @@ html.desktop .whale-dashboard .dshwv-api-open{display:block!important}
 html.desktop .whale-dashboard .dshwv-usage-subtitle{display:none}
 html.desktop .whale-dashboard .dshwv-usage-sub{overflow:visible!important}
 @media(max-width:360px){html.desktop .whale-dashboard{padding:12px}}
-@media(max-height:330px){html.desktop .whale-dashboard .whale-account-menu>strong{display:none}html.desktop .whale-dashboard-tabs{margin-bottom:6px}html.desktop .whale-dashboard .whale-account-menu{padding-bottom:2px}}
 html.desktop .whale-dashboard [hidden]{display:none!important}
 
 /* The content rectangle is deliberately INSIDE the original oval: its corners
@@ -157,8 +153,6 @@ html.desktop .dshwv-message-details-text{font-size:14px;line-height:1.65;white-s
 html.desktop :is(.dshwv-menu-row,.dshwv-audiorow,.dshwv-qedit-row,.dshwv-stylerow,.whale-v3-dialog>label){white-space:normal;min-width:0;flex-wrap:wrap;row-gap:6px}
 html.desktop :is(.dshwv-menu-row,.dshwv-audiorow,.dshwv-qedit-row)>:is(span,label){min-width:0;overflow-wrap:anywhere;line-height:1.5}
 html.desktop :is(.dshwv-menu-row,.dshwv-audiorow,.dshwv-qedit-row)>label{margin-top:0}
-html.desktop :is(.whale-dashboard-tabs,.whale-dashboard-actions,.dialog-actions){flex-wrap:wrap;row-gap:6px;min-width:0}
-html.desktop :is(.whale-account-menu [role=group] button,.whale-dashboard-tabs button,.whale-dashboard-actions button,.dialog-actions button){min-width:0;white-space:normal;overflow-wrap:anywhere}
 html.desktop :is(.whale-account-menu,.whale-menu-group,.dialog-header,.field-grid,.field-grid>*,.settings-content,.whale-dashboard-scroll){min-width:0}
 html.desktop :is(.whale-balance-number,.whale-metric strong,.dshwv-usage-oview-num){overflow-wrap:anywhere;max-width:100%}
 html.desktop :is(.dshwv-audiowin,.dshwv-gifwin,.dshwv-qedit,.dshwv-cropwin,.dshwv-confirmwin){max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto}
@@ -483,3 +477,40 @@ body:has(.wb-mask) .dshwv-menu-btn { visibility:hidden; }
   .wb-header { flex-wrap:wrap; font-size:13px; }
   .wb-header .wb-field { order:5; margin:0; width:100%; }
 }
+
+
+html.desktop .whale-dashboard {height:min(780px,calc(100vh - 24px))!important;display:flex;flex-direction:column;gap:0}
+.whale-dashboard .whale-account-menu {position:relative}
+.dragon-tools {position:absolute;right:0;top:0;display:flex;gap:6px}
+html.desktop .dragon-tools button {background:transparent;border:0;color:var(--gpt-accent-strong);font-size:12px;padding:3px}
+html.desktop .whale-dashboard .whale-overview-data {display:block;width:100%;background:var(--gpt-tint);border:0;padding:7px 12px;margin:8px 0;border-radius:12px;text-align:left;color:var(--gpt-ink)}
+.dragon-quota {display:grid;grid-template-columns:25% auto 1fr;align-items:center;gap:8px;font-size:12px}
+.dragon-quota strong {color:var(--gpt-accent-strong);font-size:18px;font-variant-numeric:tabular-nums}
+.dragon-quota.low strong {color:#e57949}
+html.desktop .whale-account-menu .dragon-quota small {font-size:11px;text-align:right;margin:0}
+html.desktop .whale-overview-data .whale-metric {padding:2px 0}
+html.desktop .whale-overview-data .whale-balance-number {font-size:20px;margin:0}
+html.desktop .whale-dashboard .dshwv-menuview {display:block;overflow:auto;flex:1;min-height:0}
+html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-row {
+ display:flex;align-items:center;gap:7px;margin:0;width:100%;height:36px;padding:0 6px;box-sizing:border-box;
+ color:var(--gpt-ink);background:transparent;border:0;font:12px system-ui;text-align:left;border-radius:7px}
+html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-row:hover {background:var(--gpt-soft)}
+html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-row>:first-child {margin-right:auto;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:42%;color:var(--gpt-ink)}
+html.desktop .whale-dashboard .dshwv-menuview>.dshwv-menu-sep {display:block;height:1px;background:var(--gpt-line);margin:5px 0}
+.dragon-entry small,.dragon-entry>span:last-child {color:var(--gpt-muted);font-size:11px}
+.dragon-entry>span:last-child {font-size:18px}
+.dragon-entry {cursor:pointer}
+.dragon-audio {display:flex;min-width:0;gap:3px;max-width:43%}
+html.desktop .whale-dashboard .dshwv-range {min-width:34px;flex:1}
+html.desktop .whale-dashboard .dshwv-menu-row button {min-width:0;font-size:11px}
+html.desktop .whale-dashboard [data-row=volume]>button:first-child {padding:0;border:0;background:transparent;cursor:pointer}
+html.desktop .whale-dashboard .dragon-version {border:0;background:none;color:var(--gpt-muted);font:9px system-ui;padding:2px;cursor:pointer}
+.dragon-subpage {min-height:0;display:flex;flex-direction:column;flex:1}
+.dragon-panel-body {overflow:auto;padding:6px;min-height:0}
+.dragon-actions {display:flex;gap:6px;justify-content:flex-end}
+html.desktop .dragon-subpage button {padding:7px;border-radius:8px;background:var(--gpt-soft);color:var(--gpt-ink);border:1px solid var(--gpt-line);cursor:pointer}
+.dragon-status>button {width:100%;margin-top:10px}
+.dragon-status input {width:78px}
+.dragon-preferences input[type=checkbox]{width:auto;margin-right:8px}
+.dragon-preferences label:last-of-type{display:inline}
+@media(max-height:440px){html.desktop .whale-dashboard{padding:8px}html.desktop .whale-dashboard .whale-account-menu>strong{margin:0} .dragon-quota strong{font-size:14px}}

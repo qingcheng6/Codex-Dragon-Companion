@@ -5,17 +5,6 @@
   const M = value => globalThis.WhaleI18n?.message(value) ?? String(value ?? '');
   function text(parent, tag, value) { const el = document.createElement(tag); B(el, 'textContent', typeof value === 'function' ? value : () => value); parent.append(el); return el; }
   function time(value) { if (!value) return T('unknown'); const d = new Date(typeof value === 'number' && value < 1e12 ? value * 1000 : value); return Number.isFinite(d.getTime()) ? window.WhaleI18n.date(d) : T('unknown'); }
-  function switchDesktop(command) {
-    const expected=command==='desktop'?'standalone':'follow-codex';
-    return new Promise((resolve,reject)=>{
-      const clean=()=>{clearTimeout(timer);window.removeEventListener('whale-desktop-mode',done);};
-      const done=e=>{if(e.detail===expected){clean();requestAnimationFrame(()=>requestAnimationFrame(resolve));}};
-      const timer=setTimeout(()=>{clean();reject(Error(T('switchTimeout')));},8000);
-      window.addEventListener('whale-desktop-mode',done);
-      window.dispatchEvent(new Event('whale-mode-changing'));
-      Promise.resolve(window.whaleDesktop.command(command)).then(result=>{if(result===false||result?.ok===false){clean();reject(Error(T('switchIncomplete')));}},e=>{clean();reject(e);});
-    });
-  }
   function open() {
     const dialog = document.createElement('dialog'); dialog.className = 'whale-v3-dialog';
     text(dialog, 'h2', () => (window.WhaleAccountView?.mode==='subscription'?T('memberDetails'):T('peakTitle'))); const content = document.createElement('div'); dialog.append(content);
@@ -42,21 +31,26 @@
   if (menu) {
     const container = menu.querySelector('.dshwv-menu-root') || menu.firstElementChild || menu;
     const row = document.createElement('div'); row.className = 'dshwv-menu-row';
-    const feedback = text(row, 'button', () => (T('soundFeel'))), insights = text(row, 'button', () => (T('memberDetails'))); feedback.className = insights.className = 'dshwv-sound';
-    feedback.onclick = () => window.WhaleFeedback.open(); insights.onclick = open; container.append(row);
-    const accountModeChanged=async()=>{
-      const member=window.WhaleAccountView?.mode==='subscription';B(insights,'textContent',()=>window.WhaleAccountView?.mode==='subscription'?T('memberDetails'):T('pricingPeriods'));insights.hidden=!member;
-      if(!member){try{const p=await fetch('/api/pricing').then(r=>r.json());if(window.WhaleAccountView?.mode!=='subscription')insights.hidden=!p.visible;}catch{}}
-    };
-    accountModeChanged(); window.addEventListener('whale-account-view',accountModeChanged);setInterval(accountModeChanged,60000);
-    if (window.whaleDesktop?.command) {
-      const modeRow = document.createElement('div'); modeRow.className = 'dshwv-menu-row';
-      for (const [command, label] of [['desktop', 'enterDesktop'], ['follow', 'followCodex']]) {
-        const button = text(modeRow, 'button', () => T(label)); button.className = 'dshwv-sound';
-        button.onclick = async () => { button.disabled=true; try { await switchDesktop(command); window.whaleToast?.(command === 'desktop' ? T('desktopModeSet') : T('followModeSet')); } catch (e) { window.whaleToast?.(M(e.message)); } finally {button.disabled=false;} };
-      }
-      container.append(modeRow);
+    row.dataset.menuItem='feedback';
+    const feedback = text(row, 'button', () => T('soundFeel'));
+    feedback.className = 'dshwv-sound';
+    feedback.onclick = () => window.WhaleFeedback.open();
+    container.append(row);
+    const pricing = text(row,'button',()=>T('pricingPeriods'));
+    pricing.className='dshwv-sound';
+    pricing.onclick=open;
+    let revision=0;
+    async function syncPricing() {
+      const own=++revision;
+      pricing.hidden=true;
+      if (window.WhaleAccountView?.mode !== 'api') return;
+      try {
+        const data=await fetch('/api/pricing').then(r=>r.json());
+        if (revision===own) pricing.hidden=!data.visible;
+      } catch {}
     }
+    syncPricing();
+    window.addEventListener('whale-account-view',syncPricing);
   }
   window.addEventListener('whale-open-insights', open);
 })();

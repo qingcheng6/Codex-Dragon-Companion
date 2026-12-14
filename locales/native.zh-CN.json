@@ -27,5 +27,8 @@
   "native.yes": "是",
   "native.no": "否",
   "native.fallback": "GPT小龙娘恢复图",
-  "native.artworkFailed": "内置角色无法读取，已使用恢复图。可重新选择角色或修复安装。"
+  "native.artworkFailed": "内置角色无法读取，已使用恢复图。可重新选择角色或修复安装。",
+  "native.windowMode": "窗口模式",
+  "native.preferences": "设置",
+  "native.refreshQuota": "刷新"
 }

@@ -41,10 +41,5 @@
       const current=data.scopes.find(item=>item.current);if(current)select.value=current.scope;load();
     }).catch(error=>{if(dialog.isConnected)status(()=>I.message(error.message));});
   }
-  const menu=document.querySelector('.dshwv-menu');
-  if(menu){
-    const parent=menu.querySelector('.whale-menu-group[data-settings-group="resources"]')||menu.querySelector('.whale-settings-page')||menu;
-    const row=document.createElement('div');row.className='dshwv-menu-row';row.dataset.settingsGroup='resources';parent.append(row);
-    const button=add(row,'button',()=>T('title'));button.className='dshwv-sound';button.dataset.action='usage-history';button.onclick=open;
-  }
+  window.WhaleUsageHistory = { open };
 })();

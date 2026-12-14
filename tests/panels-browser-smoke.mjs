@@ -48,7 +48,10 @@ try {
   checks.push('Feedback dialog keeps unsaved values and four supported events through both language switches');
   await page.screenshot({path:path.join(output,'feedback-en.png')});
   await page.evaluate(() => document.querySelector('dialog.whale-v3-dialog[open]').close());
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(b=>b.textContent==='Local workshop').click());
+  await page.evaluate(() => {
+    document.querySelector('[data-row=resources]').click();
+    [...document.querySelectorAll('button')].find(b=>b.textContent==='Local workshop').click();
+  });
   const workshop=page.locator('dialog.whale-v3-dialog[open]');
   await workshop.waitFor({state:'visible'});
   await page.evaluate(() => {WhaleI18n.setLocale('zh-CN');WhaleI18n.setLocale('en');});

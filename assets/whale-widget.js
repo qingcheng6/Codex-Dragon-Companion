@@ -630,12 +630,10 @@
       setScrollGapPx(scrollGapInput.value);
     });
     var row1 = menuRow();
-    row1.dataset.settingsGroup = "appearance";
     row1.appendChild(menuLabel(wm("widget.size")));
     row1.appendChild(scaleInput);
     row1.appendChild(scaleNumber);
     var row2 = menuRow();
-    row2.dataset.settingsGroup = "feedback";
     row2.appendChild(menuLabel(wm("widget.sound")));
     row2.appendChild(audioGroupBtn);
     row2.appendChild(audioImportBtn);
@@ -653,25 +651,21 @@
       setVol(volInput.value);
     });
     var row3 = menuRow();
-    row3.dataset.settingsGroup = "feedback";
     row3.appendChild(menuLabel(wm("widget.volume")));
     row3.appendChild(volInput);
     row3.appendChild(volPct);
     var row6 = menuRow();
-    row6.dataset.settingsGroup = "feedback";
     row6.appendChild(menuLabel(wm("widget.bubbles")));
     row6.appendChild(bubbleToggle);
     var menuSep1 = document.createElement('div');
     menuSep1.className = 'dshwv-menu-sep';
     var row7 = menuRow();
-    row7.dataset.settingsGroup = "feedback";
     row7.appendChild(menuLabel(wm("widget.turnCostNotices")));
     row7.appendChild(turnCostToggle);
     row7.appendChild(menuLabel(wm("widget.autoClose")));
     row7.appendChild(turnCostCloseInput);
     row7.appendChild(menuLabel(wm("widget.sec")));
     var row9 = menuRow();
-    row9.dataset.settingsGroup = "appearance";
     row9.appendChild(menuLabel(wm("widget.scrollbarGap")));
     row9.appendChild(scrollGapToggle);
     row9.appendChild(menuLabel(wm("widget.width")));
@@ -693,7 +687,6 @@
     wb(roleImportBtn, "textContent", (function(){ return function(){ return wm("widget.import"); }; })());
     wb(roleImportBtn, "title", (function(){ return function(){ return wm("widget.importACustomCharacterImage"); }; })());
     var rowRole = menuRow();
-    rowRole.dataset.settingsGroup = "appearance";
     rowRole.appendChild(menuLabel(wm("widget.character")));
     rowRole.appendChild(roleBtn);
     rowRole.appendChild(roleImportBtn);
@@ -719,7 +712,6 @@
     menuBox.appendChild(row6);
     menuBox.appendChild(row7);
     var rowTaskEnd = menuRow();
-    rowTaskEnd.dataset.settingsGroup = "feedback";
     rowTaskEnd.appendChild(menuLabel(wm("widget.completionSound")));
     rowTaskEnd.appendChild(taskEndToggle);
     rowTaskEnd.appendChild(taskEndSel);
@@ -739,7 +731,6 @@
     } catch (err) {}
     menuBox.appendChild(rowTaskEnd);
     var currencyRow = menuRow();
-    currencyRow.dataset.settingsGroup = "resources";
     currencyRow.dataset.accountApi = 'true';
     currencyRow.appendChild(menuLabel(wm("widget.displayCurrency")));
     var currencySel = document.createElement('select');
@@ -750,7 +741,7 @@
       option.value = entry[0]; wb(option, "textContent", (function(entry){ return function(){ return entry[1]; }; })(entry)); currencySel.appendChild(option);
     });
     currencyRow.appendChild(currencySel);
-    var currencyDrop = dshwCustSel(currencySel, { bottom: function () { return usageNavRow; } });
+    var currencyDrop = dshwCustSel(currencySel, { bottom: function () { return menuBox; } });
     currencySel.parentNode.style.flex = '0 0 120px';
     currencySel.parentNode.style.width = '120px';
     menuBox.appendChild(currencyRow);
@@ -761,7 +752,6 @@
     currencyNote.setAttribute('role', 'region'); wb(currencyNote,"aria-label",(function(){ return function(){ return wm("widget.referenceExchangeRateDetails"); }; })());
     document.body.appendChild(currencyNote);
     var fxRefreshRow = menuRow();
-    fxRefreshRow.dataset.settingsGroup = "resources";
     fxRefreshRow.dataset.accountApi = 'true';
     fxRefreshRow.appendChild(menuLabel(wm("widget.exchangeRate")));
     var fxRefreshBtn = document.createElement('button');
@@ -774,7 +764,11 @@
     fxInfoBtn.id = 'dshw-fx-info'; fxInfoBtn.textContent = '!';
     wb(fxInfoBtn,"aria-label",(function(){ return function(){ return wm("widget.showReferenceExchangeRateDetails"); }; })());
     fxInfoBtn.setAttribute('aria-controls', currencyNote.id); fxInfoBtn.setAttribute('aria-expanded', 'false');
-    fxRefreshRow.appendChild(fxInfoBtn); menuBox.appendChild(fxRefreshRow);
+    fxRefreshRow.appendChild(fxInfoBtn);
+    const exchange = document.createElement('div');
+    exchange.dataset.accountApi='true';
+    exchange.append(currencyRow,fxRefreshRow);
+    menuBox.appendChild(exchange);
     function closeFxInfo(restoreFocus) {
       if (!currencyNote || currencyNote.hidden) return;
       currencyNote.hidden = true; fxInfoBtn.setAttribute('aria-expanded', 'false');
@@ -848,7 +842,6 @@
     menuBox.appendChild(menuSep1);
     menuBox.appendChild(row9);
     var rowSnap = menuRow();
-    rowSnap.dataset.settingsGroup = "appearance";
     var snapRowLabel = document.createElement('span');
     wb(snapRowLabel, "textContent", (function(){ return function(){ return wm("widget.snapFlip"); }; })());
     var snapCustomBtn = document.createElement('button');
@@ -872,12 +865,10 @@
       setMenuBtnHide(menuHideToggle.checked);
     });
     var rowHide = menuRow();
-    rowHide.dataset.settingsGroup = "appearance";
     rowHide.appendChild(menuLabel(wm("widget.hideMenuButton")));
     rowHide.appendChild(menuHideToggle);
     menuBox.appendChild(rowHide);
     var rowRes = menuRow();
-    rowRes.dataset.settingsGroup = "resources";
     var resOpenBtn = document.createElement('button');
     resOpenBtn.type = 'button';
     resOpenBtn.className = 'dshwv-roleimport';
@@ -929,8 +920,6 @@
     var apiSettingsBtn = document.createElement('button');
     apiSettingsBtn.type = 'button';
     apiSettingsBtn.className = 'dshwv-api-open';
-    apiSettingsBtn.dataset.accountApi = 'true';
-    apiSettingsBtn.dataset.settingsGroup = 'resources';
     wb(apiSettingsBtn, "textContent", (function(){ return function(){ return wm("widget.apiSettings"); }; })());
     apiSettingsBtn.style.cssText = 'width:100%;margin:6px 0;padding:7px;border:1px solid var(--gpt-line);border-radius:8px;background:var(--gpt-soft);color:var(--gpt-ink);cursor:pointer';
     apiSettingsBtn.addEventListener('click', function (e) {
@@ -940,7 +929,6 @@
     menuBox.appendChild(apiSettingsBtn);
     var resetPositionBtn = document.createElement('button');
     resetPositionBtn.type = 'button'; resetPositionBtn.className = 'dshwv-sound';
-    resetPositionBtn.dataset.settingsGroup = 'appearance';
     wb(resetPositionBtn, "textContent", (function(){ return function(){ return wm("widget.resetPositionToBottomRight"); }; })());
     resetPositionBtn.addEventListener('click', function () { window.dispatchEvent(new Event('whale-reset-position')); });
     menuBox.appendChild(resetPositionBtn);
@@ -958,7 +946,7 @@
     usageArea.appendChild(usagePanel);
     var usageNavRow = menuRow();
     usageNavRow.dataset.accountApi = 'true';
-    usageNavRow.dataset.settingsGroup = 'resources';
+
     usageNavRow.style.flex = '0 0 auto';
     usageRecBtn.style.width = '100%';
     usageNavRow.appendChild(usageRecBtn);
@@ -988,7 +976,7 @@
       } catch (err) {}
     }
     function showUsageSub() {
-      if (window.WhaleDashboard) { window.WhaleDashboard.select('usage'); return; }
+      if (window.WhaleDashboard) { window.WhaleDashboard.openUsage(); return; }
       try {
         if (usageHideTimer) {
           clearTimeout(usageHideTimer);
@@ -1163,7 +1151,20 @@
     function closeUsagePanel() {
       hideUsageSub();
     }
+    // Keep ownership of the original controls and their handlers in this renderer.
+    window.WhaleMenuRows = {
+      role:rowRole, size:row1, sound:row2, volume:row3, bubbles:row6, turn:row7, completion:rowTaskEnd,
+      currency:currencyRow, exchange:fxRefreshRow, gap:row9, snap:rowSnap, hide:rowHide,
+      reset:resetPositionBtn, resources:rowRes, api:apiSettingsBtn, close:closeMenu,
+      inventory:()=>[roleList.length,bubbleImgList.length,audioGroups.length],
+      syncImages:callback=>loadBubbleImgs(callback), snapMode:()=>snapConfig?.mode
+    };
     window.WhaleLegacyUsage = {
+      budgets: function (parent) {
+        WhaleMoney.clearBindings(parent);
+        parent.replaceChildren();
+        buildUsageSettingsArea(parent);
+      },
       start: function () {
         usagePanelOpen = true;
         usagePanel.style.cssText = 'display:block;position:static;width:100%;height:auto;max-height:none;overflow:visible;transform:none';
@@ -1212,7 +1213,6 @@
       subTitle.className = 'dshwv-usage-subtitle';
       wb(subTitle, "textContent", (function(){ return function(){ return wm("widget.gptDragonGirlUsage"); }; })());
       usagePanel.appendChild(subTitle);
-      buildUsageSettingsArea();
       usageMainEl = document.createElement('div');
       usageMainEl.className = 'dshwv-usagebody';
       usagePanel.appendChild(usageMainEl);
@@ -1496,7 +1496,7 @@
         renderBubblePv();
       } catch (err) {}
     }
-    function buildUsageSettingsArea() {
+    function buildUsageSettingsArea(parent) {
       var S = usageSet || ({});
       var stA = S.alert || ({
         on: false,
@@ -1532,7 +1532,7 @@
           });
         });
         row.appendChild(btn);
-        usagePanel.appendChild(row);
+        parent.appendChild(row);
         info.dataset.moneyRole = key;
         WhaleMoney.bind(info, stateFn);
       }
@@ -7427,6 +7427,7 @@
             WhaleModuleStyle.setStyles(d.styles);
             window.WhaleAccountView?.usePresentation(d.config?.presentation);
             bubbleCfg = d.config;
+            window.WhaleAccountView?.expandBuiltins?.(bubbleCfg);
             bubbleLib = d.config && Array.isArray(d.config.lib) ? JSON.parse(JSON.stringify(d.config.lib)) : [];
             if (d.config === null) bubbleSeq = bubbleDefaultQueue();
             applyBubbleCfgSeq();
@@ -8778,6 +8779,11 @@
         if (menuOpen) positionMenu();
       });
     }).observe(menuBox);
+    window.addEventListener('whale-show-settings', function () {
+      if (bubbleOpening || bubbleMask?.classList.contains('wb-mask')) return;
+      if (!menuOpen) toggleMenu();
+      window.WhaleDashboard?.home();
+    });
     function toggleMenu() {
       if (bubbleOpening || bubbleMask?.classList.contains('wb-mask')) return;
       menuOpen = !menuOpen;
@@ -10914,6 +10920,7 @@
       refresh(false);
     }, REFRESH_MS);
     window.addEventListener('whale-refresh', function () {
+      if (window.WhaleAccountView?.mode === 'subscription') { window.WhaleDashboard?.refresh(); window.WhaleAccountView.refresh(); return; }
       refresh(true);
     });
     var LAST_TURN_URL = '/dsh-whale/last-turn.json';

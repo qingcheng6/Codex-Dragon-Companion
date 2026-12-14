@@ -8,33 +8,103 @@
     if(!menu||!account||!window.WhaleLegacyUsage)return;
     const settings=menu.querySelector('.dshwv-menuview'),usageArea=menu.querySelector('.dshwv-usage-area'),header=menu.querySelector('.whale-account-menu');
     if(!settings||!usageArea||!header)return;
-    const originalControls=[...settings.querySelectorAll('button,input,select,textarea')];
-    menu.classList.add('whale-dashboard');B(header.querySelector('strong'),'textContent',()=>T('brand'));
-    let page='overview',generation=0,balance=null,insights=null,lastNotice=null;
-    const el=(parent,tag,value,cls)=>{const e=document.createElement(tag);if(value)B(e,'textContent',typeof value === 'function' ? value : () => value);if(cls)e.className=cls;parent.append(e);return e;};
-    const nav=el(menu,'nav','','whale-dashboard-tabs');nav.setAttribute('role','tablist');B(nav,'aria-label',()=>T('navLabel'));header.after(nav);
-    const scroll=el(menu,'div','','whale-dashboard-scroll');
-    const overview=el(scroll,'section','','whale-overview');
-    const overviewData=el(overview,'div','','whale-overview-data');
-    const actions=el(overview,'div','','whale-dashboard-actions');
-    const refreshButton=el(actions,'button', () => (T('refresh')));refreshButton.onclick=()=>refresh(true);
-    const modeOpen=header.querySelector('.whale-mode-open');actions.append(modeOpen);
-    const usage=el(scroll,'section','','whale-usage-page');usage.append(usageArea);
-    const tokenUsage=el(usage,'section','','whale-token-usage');
-    scroll.append(settings);settings.classList.add('whale-settings-page');
-    // The legacy navigation button remains available from the API overview.
-    const legacyNav=[...menu.children].find(e=>e.matches('[data-account-api]'));
-    if(legacyNav)overview.append(legacyNav);
-    const tabs={};const panels={overview,usage,settings};
-    for(const [name,label] of [['overview','overview'],['usage','usage'],['settings','settings']]){
-      const button=el(nav,'button', () => T(label));button.id='whale-tab-'+name;button.dataset.page=name;button.setAttribute('role','tab');button.setAttribute('aria-controls','whale-page-'+name);button.onclick=()=>select(name);tabs[name]=button;
-      panels[name].id='whale-page-'+name;panels[name].setAttribute('role','tabpanel');panels[name].setAttribute('aria-labelledby',button.id);
+    const rows=window.WhaleMenuRows;
+    const feedback=settings.querySelector('[data-menu-item=feedback]');
+    const pricing=feedback.lastElementChild;
+    const workshop=settings.querySelector('[data-menu-item=workshop] button');
+    const manager=rows.resources.lastElementChild;
+    const el=(parent,tag,value,cls)=>{
+      const node=document.createElement(tag);
+      if(cls)node.className=cls;
+      if(value)B(node,'textContent',typeof value==='function'?value:()=>value);
+      parent.append(node);
+      return node;
+    };
+    function button(parent,key,action){
+      const node=el(parent,'button',()=>T(key));
+      node.type='button';
+      node.onclick=action;
+      return node;
     }
-    nav.addEventListener('keydown',event=>{
-      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-      const keys=Object.keys(tabs),current=keys.indexOf(page);const next=event.key==='Home'?0:event.key==='End'?2:(current+(event.key==='ArrowRight'?1:2))%3;
-      event.preventDefault();select(keys[next]);tabs[keys[next]].focus();
-    });
+    let generation=0,balance=null,insights=null,lastNotice=null,limits={five:0,week:0};
+    menu.classList.add('whale-dashboard');
+    menu.replaceChildren(header,settings);
+    settings.replaceChildren();
+    const title=header.querySelector('strong');
+    B(title,'textContent',()=>T('brand'));
+    const actions=el(header,'div','','dragon-tools');
+    title.after(actions);
+    const refreshButton=button(actions,'refresh',()=>refresh(true));
+    button(actions,'menuPreferences',account.preferences).id='dragon-prefs';
+    const overviewData=el(header,'button','','whale-overview-data');
+    actions.after(overviewData);
+    overviewData.onclick=()=>account.mode==='api'?panels.usage():window.dispatchEvent(new Event('whale-open-insights'));
+    const panels=DragonPanels.create({menu,view:settings,add:el,T,button,render,usageArea,pricing,workshop});
+    const tokenUsage=panels.tokens;
+    const separator=()=>el(settings,'div','','dshwv-menu-sep');
+    function row(name,label){
+      const node=rows[name];
+      node.dataset.row=name;
+      settings.append(node);
+      if(label)B(node.firstElementChild,'textContent',()=>T(label));
+      return node;
+    }
+    function entry(name,label,action){
+      const node=el(settings,'button','','dshwv-menu-row dragon-entry');
+      node.dataset.row=name;
+      node.onclick=action;
+      el(node,'span',()=>T(label));
+      const summary=el(node,'small');
+      el(node,'span','›');
+      return summary;
+    }
+    row('role');
+    row('size');
+    separator();
+    const volume=row('volume');
+    const sound=button(volume,'soundFeel',()=>WhaleFeedback.open());
+    volume.firstElementChild.replaceWith(sound);
+    const audio=el(volume,'div','','dragon-audio');
+    audio.append(...[...rows.sound.children].slice(1));
+    row('bubbles','quotaBubbleSystem');
+    row('turn','turnHint');
+    row('completion','finishSound');
+    const currency=row('currency','currencyRate');
+    const rate=el(currency,'small');
+    currency.append(...[...rows.exchange.children].slice(1));
+    separator();
+    row('gap');
+    row('snap');
+    row('hide');
+    entry('reset','resetPosition',()=>rows.reset.click());
+    separator();
+    const bubble=entry('studio','groupQuotaBubble',account.editBubbles);
+    const resources=entry('resources','resourcesTitle',()=>panels.resources(manager,workshop));
+    const usage=entry('usage','localUsage',panels.usage);
+    const api=entry('api','apiConnection',()=>rows.api.click());
+    api.parentElement.dataset.accountApi='true';
+    const alert=entry('alert','quotaAlert',()=>panels.alerts(limits,async next=>{
+      limits=await WhaleApi.thresholds(next);
+      render();
+    }));
+    const version=button(menu,'about',panels.about);
+    version.className='dragon-version';
+    let build='';
+    B(version,'textContent',()=>build || T('about'));
+    WhaleApi.about().then(info=>{version.textContent=build='v'+info.version;}).catch(()=>{});
+    WhaleApi.thresholds().then(data=>{limits=data;render();}).catch(()=>{});
+    function summaries(){
+      const apiMode=account.mode==='api';
+      currency.hidden=api.parentElement.hidden=!apiMode;
+      bubble.textContent=T(apiMode || account.classicQueue?'quotaBubblePresentationClassic':'quotaBubblePresentationQuota');
+      const [roles,images,sounds]=rows.inventory();
+      resources.textContent=T('assetCounts',{roles,images,sounds});
+      const totals=insights?.subscription?.tokens || insights?.tokens;
+      usage.textContent=apiMode?T('accountHistory'):finite(totals?.total)?T('last7d')+' · '+token(totals.total):'';
+      alert.previousElementSibling.textContent=T(apiMode?'apiBudget':'quotaAlert');
+      alert.textContent=apiMode?'':[limits.five,limits.week].map(n=>n?n+'%':'—').join(' / ');
+      rate.textContent=WhaleMoney.state().quote?.usdCny || '—';
+    }
     const finite=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
     const token=value=>finite(value)?T(value===1?'tokenCountOne':'tokenCountOther',{count:window.WhaleI18n.number(value)}):T('noRecords');
     const date=value=>value&&Number.isFinite(new Date(value).getTime())?window.WhaleI18n.date(value):T('resetUnknown');
@@ -46,17 +116,27 @@
     };
     function metric(parent,label,value){const box=el(parent,'div','','whale-metric');el(box,'span', label);el(box,'strong', value);return box;}
     function render(){
+      summaries();
       overviewData.replaceChildren();tokenUsage.replaceChildren();
       if(account.mode==='subscription'){
         const sub=insights?.subscription||{};
-        account.renderQuotaWindows(overviewData, sub.windows);
+        for(const [key,label,mins] of [['five','quota5h',300],['week','quotaWeek',10080]]){
+          const item=sub.windows?.find(w=>w.windowDurationMins===mins || w.key===(mins===300?'5h':'week'));
+          const left=finite(item?.usedPercent)?Math.max(0,100-item.usedPercent):null;
+          const line=el(overviewData,'span','','dragon-quota');
+          const stale=item?.stale || item?.freshness==='stale';
+          line.classList.toggle('low',!stale && left!==null && limits[key]>0 && left<=limits[key]);
+          el(line,'span',()=>T(label));
+          el(line,'strong',left===null?'—':Math.round(left*10)/10+'%');
+          const deadline=account.quotaDeadline(item?.resetsAt);
+          el(line,'small',()=> (stale?T('quotaStaleShort')+' · ':'')+(deadline?account.quotaCountdown(deadline):T('quotaUnknown')));
+        }
         el(tokenUsage,'h3', () => (T('localTokens')));
         const totals=sub.tokens||insights?.tokens||{};
         metric(tokenUsage, () => (T('rolling5h')), () => (token(totals.last5Hours)));metric(tokenUsage, () => (T('last7d')), () => (token(totals.total)));
         for(const [key,label] of [['input','input'],['output','output'],['cachedInput','cachedInput'],['reasoningOutput','reasoningOutput']])metric(tokenUsage, () => T(label), () => (token(totals[key])));
         el(tokenUsage,'p', () => (T('subsetDisclaimer')),'whale-dashboard-note');
         if(totals.complete===false)el(tokenUsage,'p', () => (T('partialScan')),'whale-dashboard-note');
-        const details=el(tokenUsage,'button', () => (T('quotaDetailsButton')));details.onclick=()=>window.dispatchEvent(new Event('whale-open-insights'));
       }else{
         el(overviewData,'span', () => (T('currentBalance')),'whale-dashboard-label');
         el(overviewData,'strong', () => (balance?.unlimited?T('unlimited'):money(balance?.totalBalance)),'whale-balance-number');
@@ -64,7 +144,6 @@
         if(balance?.ok===false)el(overviewData,'p', () => (T('balanceUnavailable')),'whale-dashboard-note');
         metric(overviewData, () => (T('todayObserved')), () => (money(balance?.todayUsage)));
         metric(overviewData, () => (T('turnObserved')), () => (lastNotice?lastNotice.costState==='pending'?T('pending'):lastNotice.costState==='unknown'?T('amountUnknown'):money(lastNotice.amount,lastNotice.currency):T('noRecords')));
-        el(overviewData,'p', () => (T('usagePageHelp')),'whale-dashboard-note');
       }
     }
     async function refresh(manual=false){
@@ -74,36 +153,53 @@
         if (mode === 'subscription') {
           data = await window.WhaleApi.insights();
         } else {
-          const response = await fetch('/dsh-whale/balance.json' + (manual ? '?refresh=1' : ''), { cache:'no-store' });
-          if (!response.ok) throw Error(T('refreshFailed'));
-          data = await response.json();
+          data=await WhaleApi.balance(manual);
         }
         if(own!==generation||account.mode!==mode)return;
         if(mode==='subscription')insights=data;else balance=data;render();
       }catch{if(own===generation){if(mode==='api')balance={ok:false};else insights=null;render();}}
       finally{if(own===generation)refreshButton.disabled=false;}
     }
-    function select(next){
-      if(!panels[next])return;page=next;
-      for(const [key,panel] of Object.entries(panels)){panel.hidden=key!==page;tabs[key].setAttribute('aria-selected',String(key===page));tabs[key].tabIndex=key===page?0:-1;}
-      const api=account.mode==='api';usageArea.hidden=!api;tokenUsage.hidden=api;
-      window.WhaleLegacyUsage.stop();
-      if(page==='usage'&&api&&menu.classList.contains('dshwv-menu-open'))window.WhaleLegacyUsage.start();
-      scroll.scrollTop=0;render();window.WhaleRendering?.presentFor(100);
-    }
-    window.WhaleDashboard={select,refresh,get page(){return page;}};
-    let wasOpen=false;new MutationObserver(()=>{
-      const open=menu.classList.contains('dshwv-menu-open');if(open===wasOpen)return;wasOpen=open;
-      if(open){select(page);refresh();}else{window.WhaleLegacyUsage.stop();generation++;refreshButton.disabled=false;}
+    window.WhaleDashboard={home:panels.home,openUsage:panels.usage,refresh};
+    let opened=false;
+    new MutationObserver(()=>{
+      const open=menu.classList.contains('dshwv-menu-open');
+      if(open===opened)return;
+      opened=open;
+      if(open){
+        settings.scrollTop=0;
+        rows.syncImages(summaries);
+        refresh();
+      }else{
+        generation++;
+        panels.home();
+        refreshButton.disabled=false;
+      }
     }).observe(menu,{attributes:true,attributeFilter:['class']});
-    window.addEventListener('whale-account-view',()=>{generation++;lastNotice=null;select(page);if(wasOpen)refresh();});
+    window.addEventListener('keydown',event=>{
+      if(!opened || event.isComposing || document.querySelector('dialog[open]'))return;
+      if(event.key==='Escape'){
+        if(panels.current)panels.home();else rows.close();
+        return;
+      }
+      if(panels.current || !['ArrowDown','ArrowUp'].includes(event.key) || event.target.matches?.('select,input[type=number]'))return;
+      const list=[...settings.children].filter(n=>n.matches('.dshwv-menu-row') && n.offsetHeight);
+      const index=list.indexOf(event.target.closest?.('[data-row]'));
+      const next=event.key==='ArrowDown'?index+1:index<0?list.length-1:index-1;
+      const item=list[(next+list.length)%list.length];
+      if(!item)return;
+      event.preventDefault();
+      (item.matches('button')?item:item.querySelector('button:not(:disabled),input:not(:disabled),select'))?.focus();
+    });
+    window.addEventListener('whale-account-view',()=>{
+      generation++;panels.home();lastNotice=null;render();if(opened)refresh();
+    });
     window.addEventListener('whale-turn-notice',event=>{lastNotice=event.detail;render();});
     window.addEventListener('whale-balance',event=>{balance=event.detail;if(account.mode==='api')render();});
-    window.WhaleMoney.onChange(()=>{if(account.mode==='api')render();});
-    setInterval(()=>{if(wasOpen&&page!=='settings')refresh();},30000);
-    // Moving existing nodes preserves all original handlers and values.
-    if(originalControls.some(control=>!settings.contains(control)))throw Error('Dashboard lost an existing settings control');
-    select('overview');
+    WhaleMoney.onChange(()=>{if(account.mode==='api')render();});
+    WhaleI18n.onChange(render);
+    setInterval(()=>{if(opened)refresh();},30000);
+    render();
   }
-  if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  document.addEventListener('DOMContentLoaded',init,{once:true});
 })();

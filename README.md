@@ -11,11 +11,11 @@
 - 支持浅色主题、简体中文与 English。泡泡系统可以编辑序列，并逐项设置字体、字号、纯色或跑马灯渐变。
 - 支持跟随 Codex 或独立显示，保留角色、音效、本地工坊与 API 模式。
 
-打开 **设置 → 外观与位置 → 泡泡系统 → 编辑内容**，即可进入泡泡工作台。预览固定在中央，序列和属性可以独立滚动。窄窗口会把预览放在两栏上方。
+打开 **菜单 → 额度与气泡**，即可进入泡泡工作台。预览固定在中央，序列和属性可以独立滚动。窄窗口会把预览放在两栏上方。
 
 ## 下载和安装
 
-从 [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest) 下载 **Codex-Dragon-Companion-v0.4.0.zip** 及同名 **.sha256**，把 ZIP 完整解压到固定目录。带有 `-source.zip` 后缀的是含测试的源码包。
+从 [Releases](https://github.com/qingcheng6/Codex-Dragon-Companion/releases/latest) 下载 **Codex-Dragon-Companion-v0.4.2.zip** 及同名 **.sha256**，把 ZIP 完整解压到固定目录。带有 `-source.zip` 后缀的是含测试的源码包。
 
 需要 Codex 桌面应用、**Node.js 24+（含 npm）**及首次下载 Electron 的网络。Windows 完整安装还需要支持 `codex plugin add` 的 Codex CLI。可用 `node -v`、`npm -v` 和 `codex plugin add --help` 检查。内部插件 ID 为 `api-balance-whale`，装过使用相同 ID 的小鲸鱼或 GPT小龙娘时，本安装会更新现有插件，已保存的设置优先于新默认值。
 
@@ -26,7 +26,7 @@
 3. 打开 Codex 并新建聊天，让应用加载技能与工具。挂件随 Codex 出现，也可从托盘显示或切换独立模式。默认显示快捷键为 **Ctrl+Alt+W**。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Codex-Dragon-Companion-v0.4.0.zip
+Get-FileHash -Algorithm SHA256 .\Codex-Dragon-Companion-v0.4.2.zip
 # 在解压后的 api-balance-whale 目录运行
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-package.ps1 -CheckOnly
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-package.ps1
@@ -36,7 +36,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-packag
 
 ### macOS
 
-1. 运行 `shasum -a 256 Codex-Dragon-Companion-v0.4.0.zip` 并比对校验文件，再完整解压。
+1. 运行 `shasum -a 256 Codex-Dragon-Companion-v0.4.2.zip` 并比对校验文件，再完整解压。
 2. 安装支持 `swift` 的 Xcode Command Line Tools。进入解压后的 `api-balance-whale` 目录，运行 `node scripts/install-macos.mjs`，也可打开 **安装 Mac 自动跟随.command**。
 3. 按系统提示在「系统设置 → 隐私与安全性 → 辅助功能」为说明中指定的应用授权，然后打开 Codex。详细授权、诊断和回滚步骤见 [macOS 安装文档](docs/MACOS.md)。
 
@@ -44,9 +44,19 @@ Mac 脚本安装桌面组件和 LaunchAgent。当前版本的 Mac 安装未做�
 
 Windows 升级时，安装器会在停止挂件前检查桌面依赖。已安装且版本匹配的 Electron 可以复用。首次安装请准备带 npm 的 Node.js 24 或更新版本。
 
+## v0.4.2 行式菜单
+
+菜单改为单列，订阅模式显示 14 行，API 模式另有币种汇率和 API 设置。点击「额度与气泡」直接打开工作台。点击「偏好设置」切换主题和语言，点击版本号查看诊断。窗口模式在系统托盘中切换。
+
+五小时和每周额度可分别设置低余量阈值，有效快照的余量低于或等于阈值时，菜单卡片以琥珀色提示。设为 0 可关闭对应提示。倒计时表示重置时间，不预测何时耗尽。上下键在菜单行间移动，Esc 返回或关闭。
+
+371 项 Node 测试和 7 组浏览器测试通过，包括 58 项布局检查。未在 macOS 真机上验证，未做系统托盘人工点击和真实账户计费测试。
+
+参考 [小克桌宠](https://github.com/aklnaaw/dsh-xiaoke-widget) 的角色化短句设计，小龙娘现在有 66 条中英双语一言。点击额度气泡空白处随机显示一句，点文字回到额度。保留原版六条的词库会自动补充新句子。自定义词库可以在工作台选中一条随机语句，点击「补充小龙一言」，预览后保存。新增语句沿用主样式，也可以单独调整。
+
 ## 日常使用
 
-- **切换主题和配色**：打开小龙娘菜单 → 设置 → 外观。在「泡泡系统 → 编辑内容」中选择「主样式」统一设置字体、字号、文字配色和底色。
+- **切换主题和配色**：打开小龙娘菜单 → 偏好设置。在「额度与气泡」中选择「主样式」统一设置字体、字号、文字配色和底色。
 - **单独调整一个字段**：在序列或预览中点选标题、百分比、重置时间或短语，取消「继承主样式」即可单独调整。重新勾选就会跟随主样式。
 - **确认效果**：工作台优先使用本机额度快照。缺少快照时预览标注「示例」，过期额度会变灰。点击「保存」一起提交序列和样式。「取消」或 Esc 放弃本次草稿。若另一窗口已保存，请重新打开工作台。
 - **选择展示方式**：默认模式在额度和随机语句之间切换。要逐步展示图片、链接或多模块组合，请在工作台顶部选择「经典自定义序列」。
@@ -60,4 +70,4 @@ Windows 升级时，安装器会在停止挂件前检查桌面依赖。已安装
 
 挂件通过本地 IPC 工作。数据默认保存在 `~/.codex/whale-widget`。订阅余量来自本机快照。API 模式中的本机 token 和费用估算用于参考，正式账单以服务提供方为准。公开包只包含程序、公开素材、安装脚本和经过挑选的界面默认值。反馈时请使用脱敏截图，避免公开设置原件或运行目录。
 
-源码可用 Node.js 24+ 运行 `node --test tests/*.test.mjs`。用 Python 3.10+ 运行 `python scripts/build-release.py --release-tag v0.4.0` 生成发布包和校验文件。代码沿用 [MIT](LICENSE)，保留 [GPT小龙娘](https://github.com/Yang-huai406/GPT-Dragon-Girl) 与 [上游小鲸鱼](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) 的署名。图像、动图及音效的来源与许可范围见 [来源与许可](PROVENANCE.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。
+源码可用 Node.js 24+ 运行 `node --test tests/*.test.mjs`。用 Python 3.10+ 运行 `python scripts/build-release.py` 生成发布包和校验文件。代码沿用 [MIT](LICENSE)，保留 [GPT小龙娘](https://github.com/Yang-huai406/GPT-Dragon-Girl) 与 [上游小鲸鱼](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget) 的署名。图像、动图及音效的来源与许可范围见 [来源与许可](PROVENANCE.md) 和 [第三方声明](THIRD_PARTY_NOTICES.md)。

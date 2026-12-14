@@ -437,11 +437,13 @@ function updateTray() {
   if (!tray) return;
   tray.setToolTip(tt('product') + ' · ' + (desktopMode === 'standalone' ? tt('desktop') : tt('follow')));
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: tt('toggle'), click: toggle }, { label: tt('restore'), click: show },
+    { label: tt('toggle'), click: toggle },
+    { label: tt('windowMode'), submenu: [
     { label: tt('enterDesktop'), type: 'radio', checked: desktopMode === 'standalone', click: () => setMode('standalone') },
     { label: tt('follow'), type: 'radio', checked: desktopMode === 'follow-codex', click: () => setMode('follow-codex') },
-    { label: tt('refresh'), click: () => sendCommand('balance') }, { label: tt('usage'), click: () => sendCommand('usage') },
-    { label: tt('settings'), click: () => sendCommand('settings') }, { label: tt('viewStatus'), click: showStatusDialog },
-    { type: 'separator' }, { label: desktopMode === 'standalone' ? tt('quitDesktop') : tt('quitFollow'), click: pauseAndQuit }
+    ] },
+    { label: tt('refreshQuota'), click: () => sendCommand('balance') },
+    { label: tt('preferences'), click: () => sendCommand('settings') },
+    { label: desktopMode === 'standalone' ? tt('quitDesktop') : tt('quitFollow'), click: pauseAndQuit }
   ]));
 }

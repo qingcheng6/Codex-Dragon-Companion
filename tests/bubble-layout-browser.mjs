@@ -63,7 +63,7 @@ try{
     await stable();await page.waitForTimeout(550);
     await page.screenshot({path:path.join(output,`companion-${locale}.png`)});
   }
-  await page.evaluate(()=>{const label=WhaleI18n.t('panels.quotaBubbleEditSequence');[...document.querySelectorAll('button')].find(e=>e.textContent===label)?.click();});
+  await page.evaluate(()=>document.querySelector('[data-row=studio]').click());
   await page.locator('.wb-library button').nth(1).click();
   await page.waitForFunction(()=>document.querySelector('.dshwv-bubprev .dshwv-fit-content'));
   await page.waitForTimeout(200);

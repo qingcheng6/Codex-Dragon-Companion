@@ -8,6 +8,12 @@
 
 ## 最近交接 · 2026-12-14
 
+v0.4.2 将三页菜单合并为单列。dashboard.js 组合原生行，menu-panels.js 管理子页与返回，account-view.js 管理偏好草稿。低余量阈值由 /api/v1/quota-alerts 保存。保留旧六条默认一言的自动扩充，自定义列表仅手动追加。桌面夹具已更新选择器并通过语法检查，待原生交互回归。
+
+371 项 Node 测试和 7 组浏览器测试通过，包括 58 项布局检查。未在 macOS 真机上验证，未做系统托盘人工点击和真实账户计费测试。
+
+## 上一版交接
+
 v0.4.0 将样式和序列统一到泡泡工作台，保留旧配置供回退。工作台启动时收起菜单，单一预览常驻，窄窗口改为上方预览。老的菜单浮层代码仍有其他接口引用，后续清理前需逐项核查。
 
 安装器在替换文件前检查桌面依赖，Windows 可复用版本匹配的 Electron。
@@ -32,7 +38,7 @@ v0.4.0 将样式和序列统一到泡泡工作台，保留旧配置供回退。�
 - **前端请求唯一入口**：`desktop/ui/api.js`（合并并发、统一错误）。禁止各面板自行 `fetch`。
 - **外观存储**：`desktop/appearance-settings.cjs` + `settings.json`（`schemaVersion:1`），键名沿用历史 `dshw-*`；迁移只读不删旧文件。
 - **路由**：`runtime/dispatcher.mjs` 手写路由 + `widget-host` 的 `/dsh-whale/*`。新接口用 `/api/v1`，不要往旧前缀加东西。
-- **编辑入口**：设置 → 泡泡系统 → 编辑内容。由 `desktop/ui/bubble-editor.js` 管理草稿，`style-preview.js` 管理唯一舞台，`runtime/bubble-style.mjs` 负责样式迁移和标识。
+- **编辑入口**：设置 → 额度与气泡 → 编辑内容。由 `desktop/ui/bubble-editor.js` 管理草稿，`style-preview.js` 管理唯一舞台，`runtime/bubble-style.mjs` 负责样式迁移和标识。
 
 ## 额度对象字段契约
 

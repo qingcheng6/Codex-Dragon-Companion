@@ -27,5 +27,8 @@
   "native.yes": "Yes",
   "native.no": "No",
   "native.fallback": "GPT Dragon Girl recovery image",
-  "native.artworkFailed": "The built-in character could not be loaded. A recovery image is shown. Choose another character or repair the installation."
+  "native.artworkFailed": "The built-in character could not be loaded. A recovery image is shown. Choose another character or repair the installation.",
+  "native.windowMode": "Window mode",
+  "native.preferences": "Settings",
+  "native.refreshQuota": "Refresh"
 }

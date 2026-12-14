@@ -1,3 +1,8 @@
+# Codex Dragon Companion v0.4.2
+
+- Use a single column with per-window quota thresholds, add preferences and diagnostics and move window modes to a tray submenu.
+- Add 60 bilingual GPT and dragon phrases, preserving custom lists and existing style overrides.
+
 # Codex Dragon Companion v0.4.0
 
 - Replace overlapping bubble editors with a single studio, a live preview, and a draft shared by sequence and style controls.

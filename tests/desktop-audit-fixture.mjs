@@ -150,47 +150,47 @@ export async function verifyDesktop({ app, window, screen, setHost, setTestCurso
     await ev("document.querySelector('[data-mode=subscription]').click()");
     await wait("WhaleAccountView.mode==='subscription'",'subscription switch works through its actual button');
     assert.equal(await ev("!!document.querySelector('.dshwv-menu-open')"),true,'display switch does not close the menu');
-    await ev("document.querySelector('.whale-mode-open').click()");
-    await wait("document.querySelector('.whale-v3-dialog[open]')?.textContent.includes('本机已观测 token')",'visible subscription entry opens quota details');
-    await ev("document.querySelector('.whale-v3-dialog[open]').close(); document.querySelector('[data-mode=api]').click()");
+    await ev("document.querySelector('[data-row=usage]').click()");
+    await wait("document.querySelector('.whale-token-usage').textContent.includes('近 7 天')",'subscription usage counters');
+    await ev("document.querySelector('.dragon-back').click(); document.querySelector('[data-mode=api]').click()");
     await wait("WhaleAccountView.mode==='api'",'API switch works');
     assert.equal(await ev("!!document.querySelector('.dshwv-menu-open')"),true,'return to API keeps the same menu open');
     await ev("window.__shapeResizeStyle=document.createElement('style');__shapeResizeStyle.textContent='html.desktop .dshwv-menu{width:270px!important}';document.head.append(__shapeResizeStyle)");
     await wait("(()=>{const m=document.querySelector('.dshwv-menu').getBoundingClientRect();return __whaleShapeTest.status().rectangles.some(r=>r.x<=m.left&&r.y<=m.top&&r.x+r.width>=m.right&&r.y+r.height>=m.bottom)})()",'CSS-only layout changes update full native menu region');
     await ev("__shapeResizeStyle.remove()"); await delay(100);
-    await ev("document.querySelector('.whale-mode-open').click()");
+    await ev("document.querySelector('[data-row=api]').click()");
     await wait("document.querySelector('#settings-dialog').open",'settings entry opens');
     assert.equal(await ev("__whaleInputTest.hit({x:1,y:1})"),false,'an open dialog cannot intercept the transparent viewport corner');
     assert.equal(await ev("getComputedStyle(document.querySelector('#settings-dialog'),'::backdrop').backgroundColor"),'rgba(0, 0, 0, 0)');
     fs.writeFileSync(path.join(output,'api-settings.png'),(await window.webContents.capturePage()).toPNG());
-    await ev("document.querySelector('#settings-dialog').close();[...document.querySelectorAll('.dshwv-menu button')].find(b=>b.textContent==='查看 API 消费记录').click()");
-    await wait("document.querySelector('.dshwv-usage-more')",'usage overview loaded'); await delay(300);
-    await ev("document.querySelector('.dshwv-usage-more').click()");
+    await ev("document.querySelector('#settings-dialog').close() ;document.querySelector('[data-row=usage]').click()");
+    await wait("document.querySelector('[data-action=usage-history]')",'usage overview loaded'); await delay(300);
+    await ev("document.querySelector('[data-action=usage-history]').click()");
     await wait("document.querySelector('.dshwv-usage-wintitle')?.textContent==='API 消费记录'",'history modal loaded');
     assert.equal(await ev("getComputedStyle(document.querySelector('.dshwv-usage-mask')).backgroundColor"),'rgba(0, 0, 0, 0)');
     assert.equal(await ev("__whaleInputTest.hit({x:1,y:1})"),false,'a modal mask cannot intercept the transparent viewport corner');
     fs.writeFileSync(path.join(output,'usage-history.png'),(await window.webContents.capturePage()).toPNG());
-    await ev("document.querySelector('.dshwv-usage-close').click();document.querySelector('[data-page=overview]').click()"); await delay(300);
-    await ev("document.querySelector('[data-page=settings]').click();document.querySelectorAll('.whale-menu-group').forEach(g=>g.open=true)");
-    const settingsInventory=await ev("document.querySelector('.whale-settings-page').textContent");
-    for(const label of ['角色','大小','音效','音量','泡泡系统','消耗提示','任务结束','币种','刷新汇率','吸附与翻转','资源管理','API 设置','音效与手感','进入桌面','跟随 Codex','本地创意工坊'])assert.ok(settingsInventory.includes(label),'retained settings: '+label);
-    assert.equal(await ev("document.querySelector('.whale-settings-page').hidden"),false);
+    await ev("document.querySelector('.dshwv-usage-close').click();document.querySelector('.dragon-back').click()"); await delay(300);
+
+    assert.equal(await ev("document.querySelectorAll('.dshwv-menuview>[data-row]').length"),16);
+
+
     fs.writeFileSync(path.join(output,'dashboard-settings.png'),(await window.webContents.capturePage()).toPNG());
-    await ev("document.querySelector('[data-page=usage]').click();document.querySelector('[data-mode=subscription]').click()");
-    await wait("WhaleAccountView.mode==='subscription'&&WhaleDashboard.page==='usage'",'switch preserves active usage tab');
-    assert.equal(await ev("getComputedStyle(document.querySelector('.dshwv-usage-area')).display"),'none');
-    await wait("document.querySelector('.whale-token-usage').textContent.includes('近 7 天')",'subscription usage shows token counters');
-    await ev(`window.__dashboardFetch=window.fetch;window.fetch=(url,options)=>url==='/api/insights'?Promise.resolve({ok:true,json:async()=>({subscription:{available:true,windows:[{windowDurationMins:300,usedPercent:37,resetsAt:Date.now()+3600000},{windowDurationMins:10080,usedPercent:68,resetsAt:Date.now()+86400000}]},tokens:{total:12000,last5Hours:3000,input:10000,output:2000}})}):__dashboardFetch(url,options);document.querySelector('[data-page=overview]').click();WhaleDashboard.refresh()`);
+    await ev("document.querySelector('[data-mode=subscription]').click()");
+    await wait("WhaleAccountView.mode==='subscription'&&document.querySelectorAll('.dragon-quota').length===2",'subscription card');
+
+
+    await ev(`window.__dashboardFetch=window.fetch;window.fetch=(url,options)=>url==='/api/insights'?Promise.resolve({ok:true,json:async()=>({subscription:{available:true,windows:[{windowDurationMins:300,usedPercent:37,resetsAt:Date.now()+3600000},{windowDurationMins:10080,usedPercent:68,resetsAt:Date.now()+86400000}]},tokens:{total:12000,last5Hours:3000,input:10000,output:2000}})}):__dashboardFetch(url,options);WhaleDashboard.refresh()`);
     await ev("window.dispatchEvent(new CustomEvent('whale-turn-notice',{detail:{tokens:12480,amount:999,currency:'USD',completionKind:'success'}}))");
-    const summary=await ev("document.querySelector('.whale-overview-data').textContent");
-    assert.ok(summary.includes('5 小时额度')&&summary.includes('每周额度')&&summary.includes('63.0%')&&summary.includes('32.0%')&&summary.includes('12,480 token')&&!summary.includes('999'));
+    await wait("[...document.querySelectorAll('.dragon-quota')].every(e=>e.textContent.includes('%'))",'quota percentages');
+    assert.deepEqual(await ev("[...document.querySelectorAll('.dragon-quota')].map(e=>parseFloat(e.textContent.match(/[0-9.]+(?=%)/)[0]))"),[63,32]);
     fs.writeFileSync(path.join(output,'dashboard-subscription.png'),(await window.webContents.capturePage()).toPNG());
     await ev("window.fetch=__dashboardFetch;void 0");
     await setHost({hostAlive:true,hostPid:123456,window:'0',visible:true,attached:true,bounds:screen.dipToScreenRect(null,{...dip,width:360,height:320})});await delay(250);
-    for(const page of ['overview','usage','settings']){
-      await ev(`document.querySelector('[data-page=${page}]').click()`);
-      assert.equal(await ev("(()=>{const m=document.querySelector('.dshwv-menu').getBoundingClientRect(),t=document.querySelector('.whale-dashboard-tabs').getBoundingClientRect();return m.left>=0&&m.top>=0&&m.right<=innerWidth&&m.bottom<=innerHeight&&t.bottom<m.bottom})()"),true,'small viewport retains tabs and bounds');
-    }
+
+    await ev("document.querySelector('[data-row=usage]').scrollIntoView({block:'nearest'})");
+      assert.equal(await ev("(()=>{const m=document.querySelector('.dshwv-menu').getBoundingClientRect(),t=document.querySelector('[data-row=usage]').getBoundingClientRect();return m.left>=0&&m.top>=0&&m.right<=innerWidth&&m.bottom<=innerHeight&&t.bottom<=m.bottom+1})()"),true,'small viewport retains rows and bounds');
+
     fs.writeFileSync(path.join(output,'dashboard-small.png'),(await window.webContents.capturePage()).toPNG());
     await setHost({hostAlive:true,hostPid:123456,window:'0',visible:true,attached:true,bounds:screen.dipToScreenRect(null,dip)});
     await ev("WhaleAccountView.setMode('api')");

@@ -261,21 +261,40 @@
     if (!content.querySelector('.whale-quota-summary')) renderQuotaBubble(content, [], 'quotaBubbleLoading');
     refresh();
   }
+  const originalKeys = ['quotaPhraseBreathe','quotaPhraseStep','quotaPhraseSpark','quotaPhraseTea','quotaPhraseStars','quotaPhraseFocus'];
+  const lineLooks = [
+    {}, {rgb:'lavender',bold:true}, {bold:true}, {rgb:'candy',bold:true},
+    {rgb:'aurora'}, {}, {rgb:'mint',bold:true}, {italic:true}, {rgb:'sunset'},
+    {rgb:'galaxy',bold:true}, {rgb:'ink'}, {bold:true,bg:'rgba(155,126,214,.14)'}
+  ];
   function defaultPhraseLines() {
-    return ['quotaPhraseBreathe','quotaPhraseStep','quotaPhraseSpark','quotaPhraseTea','quotaPhraseStars','quotaPhraseFocus']
-      .map((key,index) => ({ t:T(key), i18nKey:'panels.'+key, w:1, rgb:index % 2 === 0 ? (index === 2 ? 'aurora' : 'lavender') : '' }));
+    return [...originalKeys,...Array.from({length:60},(_,i)=>'dragonLine'+(i+1))].map((key,index) => ({
+      t:T(key), i18nKey:'panels.'+key, w:1,
+      ...(index < originalKeys.length ? {rgb:index % 2 === 0 ? (index === 2 ? 'aurora' : 'lavender') : ''} :
+        lineLooks[(index-originalKeys.length)%lineLooks.length])
+    }));
+  }
+  // Only expand the complete old stock set. A saved subset is an intentional edit.
+  function expandBuiltins(config) {
+    if (!config || config.phraseEdition) return;
+    const mods = config.items.flatMap(step => step.modules || []);
+    const stock = mods.find(m=>m.type==='random' && m.lines?.length===originalKeys.length &&
+      originalKeys.every(key=>m.lines.some(line=>line.i18nKey==='panels.'+key)));
+    if (stock) stock.lines.push(...defaultPhraseLines().slice(originalKeys.length).map((line,index)=>({
+      ...line,uid:'dragon-default-'+(index+1)
+    })));
   }
   function showPhrase() {
     generation++;
     const defaults = defaultPhraseLines().map(line => ({ key:line.i18nKey.slice(7), style:line }));
     const configured = phraseSource();
     const choices = configured.length ? configured : defaults;
-    const alternatives = choices.filter(item => (item.key ?? item.text) !== previousPhrase);
+    const alternatives = choices.filter(item => (item.style?.uid ?? item.key ?? item.text) !== previousPhrase);
     const pool = alternatives.length ? alternatives : choices;
     const weights = pool.map(item => Math.max(1, Math.min(10000, Number(item.weight) || 1)));
     let pick = Math.random() * weights.reduce((total, weight) => total + weight, 0);
     const phrase = pool.find((item, index) => (pick -= weights[index]) < 0) ?? pool[0];
-    previousPhrase = phrase.key ?? phrase.text;
+    previousPhrase = phrase.style?.uid ?? phrase.key ?? phrase.text;
     card.dataset.view = 'phrase';
     renderPhrase(content,phrase,showQuota);
   }
@@ -334,7 +353,6 @@
   function updateButtons() { for (const button of modeButtons) { button.disabled = switching; button.setAttribute('aria-pressed', String(button.dataset.mode === mode)); } for(const el of document.querySelectorAll('[data-account-api]'))el.hidden=mode==='subscription';
     document.documentElement.dataset.accountMode = mode;
     for (const el of document.querySelectorAll('.whale-mode-description')) B(el, 'textContent', () => mode === 'subscription' ? T('modeDescriptionSubscription') : T('modeDescriptionApi'));
-    for (const el of document.querySelectorAll('.whale-mode-open')) B(el, 'textContent', () => mode === 'subscription' ? T('modeOpenSubscription') : T('modeOpenApi'));
   }
   function followCard(ownCard) {
     if (card !== ownCard) return;
@@ -454,96 +472,46 @@
       const row = text(details, 'div', ''); row.setAttribute('role', 'group'); B(row, 'aria-label', () => T('modeGroup'));
       for (const [value, label] of [['api', 'apiBalance'], ['subscription', 'subscription']]) { const button = text(row, 'button', () => T(label)); button.dataset.mode = value; button.onclick = () => setMode(value); modeButtons.push(button); }
       text(details, 'p', '').className = 'whale-mode-description';
-      const open = text(details, 'button', ''); open.className = 'whale-mode-open'; open.onclick = () => window.dispatchEvent(new Event(mode === 'subscription' ? 'whale-open-insights' : 'whale-open-settings'));
       status = text(details, 'small', () => (T('modeHelp'))); status.setAttribute('role', 'status'); updateButtons();
-      const view = menu.querySelector('.dshwv-menuview');
-      if (view) {
-        const themeMenu = text(view, 'details', '');
-        themeMenu.className = 'whale-theme-menu';
-        themeMenu.dataset.settingsGroup = 'appearance';
-        view.prepend(themeMenu);
-        const themeLabel = text(themeMenu, 'summary', () => T('theme'));
-        themeLabel.id = 'whale-theme-label';
-        const themeOptions = text(themeMenu, 'div', '');
-        themeOptions.setAttribute('role', 'group');
-        themeOptions.setAttribute('aria-labelledby', themeLabel.id);
-        const themeButtons = [];
-        const updateThemeButtons = () => {
-          for (const button of themeButtons) {
-            button.setAttribute('aria-pressed', String(button.dataset.themeChoice === window.WhaleTheme.current));
-          }
-        };
-        for (const [value, label] of [['light', 'themeLight'], ['dark', 'themeDark']]) {
-          const button = text(themeOptions, 'button', () => T(label));
-          button.type = 'button';
-          button.dataset.themeChoice = value;
-          button.onclick = () => {
-            if (window.WhaleTheme.set(value)) updateThemeButtons();
-            else window.whaleToast?.(T('storageFailed'));
-          };
-          themeButtons.push(button);
-        }
-        updateThemeButtons();
-        const resetRow = text(view, 'div', '');
-        resetRow.className = 'dshwv-menu-row whale-quota-reset-setting';
-        resetRow.dataset.settingsGroup = 'appearance';
-        const resetLabel = text(resetRow, 'label', () => T('quotaResetDisplay'));
-        resetLabel.htmlFor = 'whale-quota-reset-format';
-        const resetSelect = text(resetRow, 'select', ''); resetSelect.id = resetLabel.htmlFor;
-        for (const [value, label] of resetFormats) text(resetSelect, 'option', () => T(label)).value = value;
-        resetSelect.value = preferences.dataset.quotaResetFormat;
-        resetSelect.onchange = () => {
-          try { localStorage.setItem(resetKey, resetSelect.value); }
-          catch {
-            resetSelect.value = preferences.dataset.quotaResetFormat;
-            window.whaleToast?.(T('storageFailed'));
-            return;
-          }
-          setResetFormat(resetSelect.value);
-          updateCountdowns();
-        };
-        const motionRow = text(view, 'div', '');
-        motionRow.className = 'dshwv-menu-row whale-quota-motion-setting';
-        motionRow.dataset.settingsGroup = 'appearance';
-        const motionLabel = text(motionRow, 'label', () => T('quotaMotion'));
-        const motionToggle = text(motionRow, 'input', ''); motionToggle.type = 'checkbox';
-        motionToggle.id = motionLabel.htmlFor = 'whale-quota-motion';
-        motionToggle.checked = preferences.dataset.quotaMotion === 'on';
-        motionToggle.onchange = () => {
-          const value = motionToggle.checked ? 'on' : 'off';
-          try {
-            localStorage.setItem(motionKey, value);
-            preferences.dataset.quotaMotion = value;
-          } catch {
-            motionToggle.checked = preferences.dataset.quotaMotion === 'on';
-            window.whaleToast?.(T('storageFailed'));
-          }
-        };
-        const bubbleMenu = text(view, 'details', ''); bubbleMenu.className = 'whale-theme-menu whale-quota-style-menu';
-        bubbleMenu.dataset.settingsGroup = 'appearance';
-        text(bubbleMenu, 'summary', () => T('quotaBubbleSystem'));
-        const launchEditor = text(bubbleMenu, 'button', () => T('quotaBubbleEditSequence'));
-        launchEditor.type = 'button'; launchEditor.onclick = () => styleEditor?.edit();
-        themeMenu.after(resetRow, motionRow, bubbleMenu);
-        const languageRow = text(view, 'div', ''); languageRow.className = 'dshwv-menu-row whale-language-row'; languageRow.dataset.settingsGroup = 'appearance';
-        const languageLabel = text(languageRow, 'label', () => T('language')); languageLabel.htmlFor = 'whale-language';
-        const language = document.createElement('select'); language.id = 'whale-language';
-        language.add(new Option('中文', 'zh-CN')); language.add(new Option('English', 'en')); language.value = window.WhaleI18n.locale;
-        B(language, 'aria-label', () => T('language')); language.onchange = () => { if (!window.WhaleI18n.setLocale(language.value)) { language.value = window.WhaleI18n.locale; window.whaleToast?.(T('storageFailed')); } };
-        languageRow.append(language); text(languageRow, 'small', () => T('languageHelp'));
-        window.WhaleI18n.onChange(() => { language.value = window.WhaleI18n.locale; position(); });
-        const rows = [...view.children];
-        const groups = ['appearanceGroup', 'feedbackGroup', 'resourcesGroup'].map(label => {
-          const group = document.createElement('details'); group.className = 'whale-menu-group'; group.dataset.settingsGroup = {appearanceGroup:'appearance',feedbackGroup:'feedback',resourcesGroup:'resources'}[label];
-          text(group, 'summary', () => T(label)); view.append(group); return group;
-        });
-        groups[0].open = true;
-        for (const child of rows) {
-          if (child.classList.contains('dshwv-menu-sep')) { child.remove(); continue; }
-          const index = child.dataset.settingsGroup === 'feedback' ? 1 : child.dataset.settingsGroup === 'resources' ? 2 : 0;
-          groups[index].append(child);
-        }
+      const prefs = text(document.body,'dialog','');
+      prefs.className='whale-v3-dialog dragon-preferences';
+      text(prefs,'h2',()=>T('menuPreferences'));
+      function field(title,id,values) {
+        const label=text(prefs,'label',()=>T(title));
+        label.htmlFor=id;
+        const control=text(prefs,'select','');
+        control.id=id;
+        for (const [value,key] of values) text(control,'option',()=>key ? T(key) : value==='en' ? 'English' : '中文').value=value;
+        return control;
       }
+      const theme=field('theme','whale-theme',[['dark','themeDark'],['light','themeLight']]);
+      const language=field('language','whale-language',[['zh-CN'],['en']]);
+      const format=field('quotaResetDisplay','whale-quota-reset-format',resetFormats);
+      const motion=text(prefs,'input','');
+      motion.type='checkbox';motion.id='whale-quota-motion';
+      text(prefs,'label',()=>T('quotaMotion')).htmlFor=motion.id;
+      const actions=text(prefs,'div','');actions.className='dialog-actions';
+      text(actions,'button',()=>T('cancel')).onclick=()=>prefs.close();
+      text(actions,'button',()=>T('restoreDefaults')).onclick=()=>{
+        theme.value='dark';language.value='zh-CN';format.value='countdown';motion.checked=true;
+      };
+      const save=text(actions,'button',()=>T('save'));save.className='primary';
+      save.onclick=()=>{
+        try {
+          const next=motion.checked?'on':'off';
+          localStorage.setItem(resetKey,format.value);
+          localStorage.setItem(motionKey,next);
+          setResetFormat(format.value);preferences.dataset.quotaMotion=next;
+          if (!WhaleTheme.set(theme.value) || !WhaleI18n.setLocale(language.value)) throw Error();
+          updateCountdowns();prefs.close();
+        } catch {window.whaleToast?.(T('storageFailed'));}
+      };
+      window.WhaleAccountView.preferences=()=>{
+        theme.value=WhaleTheme.current;language.value=WhaleI18n.locale;
+        format.value=preferences.dataset.quotaResetFormat;motion.checked=preferences.dataset.quotaMotion!=='off';
+        prefs.showModal();
+      };
+      window.WhaleI18n.onChange(position);
     }
     const initialRevision = modeRevision;
     fetch('/api/display-mode', { cache: 'no-store' }).then(async response => { if (!response.ok) return; const data = await response.json(); const next = data.mode || data.displayMode; if (validMode(next) && !switching && modeRevision === initialRevision) commit(next); }).catch(() => {});
@@ -555,7 +523,7 @@
     });
     window.addEventListener('whale-mode-changing', close);
   }
-  window.WhaleAccountView = { get mode() { return mode; }, get classicQueue() { return classicQueue; }, usePresentation(mode) { if (mode) classicQueue = mode === 'classic'; }, toggleBubble, openSequenceQuota, closeSequenceQuota, mountQuotaModule, renderQuotaBubble, renderPhrase, addClassicFrame, applyModuleStyle, attachModuleStyle, defaultModuleStyles, defaultPhraseLines, refresh, notice, close, setMode, quotaLabel, renderQuotaWindows, setPhraseSource(source) { phraseSource = source; }, setStyleEditor(editor) { styleEditor = editor; } };
+  window.WhaleAccountView = { get mode() { return mode; }, get classicQueue() { return classicQueue; }, usePresentation(mode) { if (mode) classicQueue = mode === 'classic'; window.dispatchEvent(new Event('whale-presentation')); }, editBubbles:()=>styleEditor?.edit(), quotaCountdown, quotaDeadline, toggleBubble, openSequenceQuota, closeSequenceQuota, mountQuotaModule, renderQuotaBubble, renderPhrase, addClassicFrame, applyModuleStyle, attachModuleStyle, defaultModuleStyles, defaultPhraseLines, expandBuiltins, refresh, notice, close, setMode, quotaLabel, renderQuotaWindows, setPhraseSource(source) { phraseSource = source; }, setStyleEditor(editor) { styleEditor = editor; } };
   // Deferred scripts run at readyState=interactive before the widget creates its menu.
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();

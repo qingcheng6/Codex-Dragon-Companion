@@ -32,5 +32,5 @@
     const reload = element('button', () => (T('reloadAssets'))); reload.hidden = true; reload.onclick = () => location.reload();
     const close = element('button', () => (T('close'))); close.onclick = () => dialog.close(); const actions = element('div'); actions.className = 'dialog-actions'; actions.append(exportButton, importButton, reload, close); dialog.append(filePicker, status, actions); dialog.onclose = () => dialog.remove(); document.body.append(dialog); dialog.showModal();
   }
-  const menu = document.querySelector('.dshwv-menuview'); if (menu) { const row = element('div'); row.className = 'dshwv-menu-row'; row.dataset.settingsGroup = 'resources'; const button = element('button', () => (T('workshopTitle'))); button.className = 'dshwv-sound'; button.onclick = open; row.append(button); menu.append(row); }
+  const menu = document.querySelector('.dshwv-menuview'); if (menu) { const row = element('div'); row.className = 'dshwv-menu-row'; row.dataset.menuItem='workshop'; const button = element('button', () => (T('workshopTitle'))); button.className = 'dshwv-sound'; button.onclick = open; row.append(button); menu.append(row); }
 })();

@@ -13,10 +13,9 @@ const save = page.locator('.wb-primary');
 const cancel = page.locator('.wb-header button').first();
 async function open() {
   await page.evaluate(()=>document.querySelector('.dshwv-menu-btn').click());
-  await page.locator('#whale-tab-settings').click();
-  const menu = page.locator('.whale-quota-style-menu');
-  if (!await menu.evaluate(el=>el.open)) await menu.locator('summary').click();
-  await menu.locator('button').click();
+  const menu = page.locator('[data-row=studio]');
+  assert.equal(await menu.locator('details,summary').count(),0);
+  await menu.click();
   await stage.locator('[data-wb-active]').waitFor();
 }
 async function uncovered() {
@@ -30,7 +29,7 @@ async function uncovered() {
   }));
 }
 try {
-  await page.waitForFunction(()=>window.WhaleBubbleEditor && document.querySelector('.whale-quota-style-menu'));
+  await page.waitForFunction(()=>window.WhaleBubbleEditor && document.querySelector('[data-row=studio]'));
   await page.evaluate(()=>WhaleI18n.setLocale('zh-CN'));
   await open();
   assert.match(await page.locator('.wb-caption').innerText(),/示例/);
@@ -65,7 +64,7 @@ try {
   await stage.waitFor({state:'detached'});
   await page.evaluate(()=>localStorage.clear());
   await page.reload();
-  await page.waitForSelector('.whale-quota-style-menu',{state:'attached'});
+  await page.waitForSelector('[data-row=studio]',{state:'attached'});
   await open();
   assert.equal(await value.evaluate(el=>getComputedStyle(el).fontSize),'31px');
   await item(1).click();

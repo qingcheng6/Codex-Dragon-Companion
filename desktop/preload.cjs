@@ -27,7 +27,7 @@ ipcRenderer.on('whale-command', (_event, command) => {
   const events = {
     balance: 'whale-refresh',
     usage: 'whale-open-usage',
-    settings: 'whale-open-settings',
+    settings: 'whale-show-settings',
     'reset-position': 'whale-reset-position',
   };
   if (events[command]) window.dispatchEvent(new Event(events[command]));

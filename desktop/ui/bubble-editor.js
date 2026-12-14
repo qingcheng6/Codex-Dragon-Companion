@@ -42,6 +42,7 @@
   let selectActive;
   function open(mask, draft, adapter) {
     const { items, styles } = draft;
+    draft.phraseEdition = 1;
     const account = WhaleAccountView;
     if (!items.length) items.push(...adapter.defaults());
     const containsQuota = step => step.modules?.some(m=>m.type==='codex-quota') ||
@@ -199,6 +200,12 @@
           if (mod.type === 'link') input(right,'URL','url',mod.url,value => {mod.url=value;});
           if (line) {
             input(right,T('quotaBubbleWeight'),'number',line.w || 1,v => {line.w=Math.max(1,Math.min(10000,+v || 1));});
+            const existing = new Set(mod.lines.map(l=>l.i18nKey));
+            const additions = account.defaultPhraseLines().filter(l=>!existing.has(l.i18nKey));
+            if (additions.length) button(right,T('addDragonLines'),()=>{
+              mod.lines.push(...additions.map(l=>({...l,uid:id()})));
+              tree(uid);
+            });
             button(right,T('wbAddLine'),() => {
               const next = {uid:id(),t:T('wbText'),w:1};
               mod.lines.push(next); tree(next.uid);

@@ -101,6 +101,32 @@ export function createDispatcher({ dataDir = DATA_HOME, uiStore, service = null,
         writeJson(displayModeFile,{version:1,mode:input.mode});
         return jsonResult(200,{ok:true,mode:input.mode});
       }
+      if (url.pathname === '/api/v1/about') {
+        if (method !== 'GET') return jsonResult(405,{ok:false,code:'READ_ONLY'});
+        const mode=displayMode();
+        let status='unknown';
+        if (mode==='subscription') {
+          const windows=(await insights.get().catch(()=>null))?.subscription?.windows || [];
+          if (windows.length) status=windows.some(w=>w.stale || w.freshness==='stale')?'stale':'snapshot';
+        } else {
+          const context=whale.config.resolve();
+          const latest=whale.newestBalanceSample?.(context,context.currency || 'USD');
+          if (latest) status=latest.payload?.ok === false ? 'unavailable' : 'snapshot';
+        }
+        return jsonResult(200,{ok:true,version:buildVersion,channel:buildVersion.includes('-')?'preview':'stable',
+          location:path.resolve(dataDir)===path.resolve(path.join(process.env.USERPROFILE || process.env.HOME || '', '.codex','whale-widget'))?'default':'custom',
+          mode,status});
+      }
+      if (url.pathname === '/api/v1/quota-alerts') {
+        const file=path.join(dataDir,'quota-alerts.json');
+        if (method==='GET') return jsonResult(200,{ok:true,settings:readJson(file,{five:0,week:0})});
+        if (method!=='PUT') return jsonResult(405,{ok:false,code:'METHOD_NOT_ALLOWED'});
+        const {five,week}=parsed();
+        if (![five,week].every(n=>Number.isInteger(n) && n>=0 && n<=100))
+          return jsonResult(400,{ok:false,code:'INVALID_PERCENT',message:'Invalid threshold',hint:'0–100'});
+        writeJson(file,{five,week});
+        return jsonResult(200,{ok:true,settings:{five,week}});
+      }
       if (url.pathname === '/api/insights' && method === 'GET') return jsonResult(200, await insights.get());
       if (url.pathname === '/api/usage-scopes' && method === 'GET') return jsonResult(200, whale.usageScopes());
       if (url.pathname === '/api/account-notices') return method === 'GET' ? jsonResult(200, whale.accountNotices()) : jsonResult(405, {ok:false});

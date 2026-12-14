@@ -48,6 +48,17 @@
     }
     const actions = document.createElement('div'); actions.className = 'dialog-actions';
     const cancel = text(actions, 'button', 'cancel'); cancel.onclick = () => dialog.close();
+    const reset = text(actions,'button','restoreDefaults');
+    reset.onclick = () => {
+      Object.assign(draft,defaults());
+      feel.value=draft.feel;
+      dialog.querySelectorAll('fieldset').forEach((field,index)=>{
+        const item=draft.events[events[index]];
+        field.querySelector('select').value=item.preset;
+        const slider=field.querySelector('input');
+        slider.value=item.volume;slider.oninput();
+      });
+    };
     const save = text(actions, 'button', 'save'); save.className = 'primary';
     save.onclick = () => { try { localStorage.setItem(key, JSON.stringify(draft)); settings = draft; dialog.close(); } catch { window.whaleToast?.(T('storageFailed')); } };
     dialog.append(actions); dialog.addEventListener('close', () => { window.WhaleAudio.stop(); dialog.remove(); }); document.body.append(dialog); dialog.showModal();
